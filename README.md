@@ -15,7 +15,13 @@ Bản 0.3 thêm bốn cải tiến so với bản nháp (mục 12 của tài li�
 
 `VERSION` đọc ra `0x0000_0002` để phần mềm biết lõi đã khác bản nháp v0.1.
 
-Tài liệu: [docs/i2c_min.html](docs/i2c_min.html).
+Tài liệu:
+
+- [docs/i2c_min.html](docs/i2c_min.html): đặc tả và kết quả của bản tối giản này (v0.3).
+- [docs/ban_day_du/01_spec.html](docs/ban_day_du/01_spec.html): spec v1.0 của bản đầy đủ (`../i2c`), gồm yêu cầu, nguồn trích dẫn và lý do từng quyết định.
+- [docs/ban_day_du/02_arch.html](docs/ban_day_du/02_arch.html), [bản PDF](docs/ban_day_du/02_arch.pdf): kiến trúc bản đầy đủ, gồm sơ đồ khối, vai trò từng module và lưu đồ hoạt động.
+
+Hai tài liệu của bản đầy đủ chép từ `../i2c/docs/`; link qua lại giữa chúng đã đổi sang file cạnh bên.
 Bản tối giản trước đó (thanh ghi DIV, không ngắt) lưu ở [_archive/2026-12-03_ban_div](_archive/2026-12-03_ban_div/).
 
 | Bước | Kết quả |
