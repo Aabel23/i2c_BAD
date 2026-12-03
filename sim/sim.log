@@ -1,0 +1,52 @@
+tb_i2c_min: minimal I2C master, TC-01..TC-20
+TC-01 reset values, VERSION, bus released
+  PASS
+TC-02 write one byte and several bytes
+  PASS
+TC-03 read one byte and several bytes, NACK on the last
+  PASS
+TC-04 repeated START: BQ76952 cell 1 voltage
+  cell 1 = 3636 mV
+  PASS
+TC-05 address NACK and data NACK: the core sends the STOP itself
+  PASS
+TC-06 SCL frequency from PRESCALE: 124 and 32
+  PRESCALE 124: fastest SCL period 10520 ns = 95.1 kHz
+  PRESCALE 32: fastest SCL period 3160 ns = 316.5 kHz
+  PASS
+TC-07 clock stretching 50 us after each ACK and before each read byte
+  PASS
+TC-08 stretch 3 ms > TIMEOUT 1 ms
+  command ended after 1003 us
+  PASS
+TC-09 40 ns spikes on SCL and SDA pins, FLT_EN = 1
+  PASS
+TC-10 target holds SDA after a reset mid-read: BUS_STUCK, RECOVER
+  recovery used 5 SCL pulses, the last one a good STOP
+  PASS
+TC-11 SDA held low for ever: 9 STOP attempts, REC_FAIL
+  PASS
+TC-12 SCL held low for ever: TIMEOUT, recovery cannot help
+  PASS
+TC-13 AUTO_REC = 1: recovery runs by itself after BUS_STUCK
+  PASS
+TC-14 arbitration: two masters start together, different speeds
+  PASS
+TC-15 rejected commands: busy, illegal bits, EN = 0, no bus; TIMEOUT = 0 ignored
+  PASS
+TC-16 soft reset in the middle of a byte
+  PASS
+TC-17 interrupt follows INT_EN and falls on W1C
+  PASS
+TC-19 bus busy: dut1 waits for the STOP of a slower dut0
+  PASS
+TC-20 CPU goes quiet mid-transfer: STOP after TIMEOUT, TIMEOUT flag
+  irq after 1015 us
+  PASS
+TC-18 end-of-command contract over every command above
+  111 commands checked
+  PASS
+----------------------------------------------------------------
+protocol checker violations: 0, hung commands: 0
+ALL 20 TESTS PASS
+../tb/tb_i2c_min.v:481: $finish called at 20712450000 (1ps)

@@ -1,0 +1,185 @@
+
+9. Printing statistics.
+
+=== i2c_master_top ===
+
+        +----------Local Count, excluding submodules.
+        | 
+       48 wires
+      173 wire bits
+       47 public wires
+      172 public wire bits
+       17 ports
+       86 port bits
+        1 cells
+        1   $_OR_
+        6 submodules
+        1   $paramod$04f95254545cb15cd17c150b6bde6a70bddfbd0c\i2c_bus_mon
+        2   $paramod$1640a3909b08547ce95942764327e98b8deac284\i2c_in_filt
+        1   $paramod$3fd8609f6ef7297476efbf92ad00db6642d056a5\i2c_apb_regs
+        1   $paramod$87aa0403ca004744e53f7f4c2106de0c555df279\i2c_bit_engine
+        1   $paramod\i2c_byte_ctrl\TW=s32'00000000000000000000000000011000
+
+=== $paramod$3fd8609f6ef7297476efbf92ad00db6642d056a5\i2c_apb_regs ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      327 wires
+      500 wire bits
+       35 public wires
+      201 public wire bits
+       26 ports
+      155 port bits
+      413 cells
+       13   $_ANDNOT_
+      123   $_AND_
+       47   $_DFFE_PN0P_
+       12   $_DFFE_PN1P_
+        9   $_DFF_PN0_
+        2   $_MUX_
+       75   $_NAND_
+       54   $_NOR_
+        7   $_NOT_
+       17   $_ORNOT_
+       41   $_OR_
+       13   $_XOR_
+
+=== $paramod\i2c_byte_ctrl\TW=s32'00000000000000000000000000011000 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      425 wires
+      573 wire bits
+       44 public wires
+      118 public wire bits
+       35 ports
+       74 port bits
+      519 cells
+       70   $_ANDNOT_
+      163   $_AND_
+       56   $_DFFE_PN0P_
+        1   $_DFFE_PN1P_
+        9   $_DFF_PN0_
+        9   $_MUX_
+       48   $_NAND_
+       21   $_NOR_
+       20   $_NOT_
+       14   $_ORNOT_
+       82   $_OR_
+       25   $_XNOR_
+        1   $_XOR_
+
+=== $paramod$87aa0403ca004744e53f7f4c2106de0c555df279\i2c_bit_engine ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      688 wires
+      944 wire bits
+       24 public wires
+      128 public wire bits
+       16 ports
+       58 port bits
+      873 cells
+       98   $_ANDNOT_
+      293   $_AND_
+       55   $_DFFE_PN0P_
+        2   $_DFFE_PN1P_
+        1   $_DFF_PN0_
+        6   $_MUX_
+       81   $_NAND_
+       57   $_NOR_
+       22   $_NOT_
+       17   $_ORNOT_
+      124   $_OR_
+       86   $_XNOR_
+       31   $_XOR_
+
+=== $paramod$04f95254545cb15cd17c150b6bde6a70bddfbd0c\i2c_bus_mon ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      388 wires
+      585 wire bits
+       15 public wires
+      125 public wire bits
+       10 ports
+       50 port bits
+      501 cells
+       55   $_ANDNOT_
+      183   $_AND_
+       56   $_DFFE_PN0P_
+        1   $_DFF_PN1_
+       66   $_NAND_
+        7   $_NOR_
+        4   $_NOT_
+       67   $_ORNOT_
+       42   $_OR_
+       12   $_XNOR_
+        8   $_XOR_
+
+=== $paramod$1640a3909b08547ce95942764327e98b8deac284\i2c_in_filt ===
+
+        +----------Local Count, excluding submodules.
+        | 
+       22 wires
+       29 wire bits
+        8 public wires
+       12 public wire bits
+        5 ports
+        5 port bits
+       24 cells
+        2   $_ANDNOT_
+        5   $_AND_
+        1   $_DFFE_PN1P_
+        4   $_DFF_PN0_
+        2   $_DFF_PN1_
+        2   $_NAND_
+        2   $_ORNOT_
+        3   $_OR_
+        1   $_XNOR_
+        2   $_XOR_
+
+=== design hierarchy ===
+
+        +----------Count including submodules.
+        | 
+     2355 i2c_master_top
+      501 $paramod$04f95254545cb15cd17c150b6bde6a70bddfbd0c\i2c_bus_mon
+       24 $paramod$1640a3909b08547ce95942764327e98b8deac284\i2c_in_filt
+      413 $paramod$3fd8609f6ef7297476efbf92ad00db6642d056a5\i2c_apb_regs
+      873 $paramod$87aa0403ca004744e53f7f4c2106de0c555df279\i2c_bit_engine
+      519 $paramod\i2c_byte_ctrl\TW=s32'00000000000000000000000000011000
+
+        +----------Count including submodules.
+        | 
+     1920 wires
+     2833 wire bits
+      181 public wires
+      768 public wire bits
+      114 ports
+      433 port bits
+        - memories
+        - memory bits
+        - processes
+     2355 cells
+      240   $_ANDNOT_
+      772   $_AND_
+      214   $_DFFE_PN0P_
+       17   $_DFFE_PN1P_
+       27   $_DFF_PN0_
+        5   $_DFF_PN1_
+       17   $_MUX_
+      274   $_NAND_
+      139   $_NOR_
+       53   $_NOT_
+      119   $_ORNOT_
+      296   $_OR_
+      125   $_XNOR_
+       57   $_XOR_
+        6 submodules
+        1   $paramod$04f95254545cb15cd17c150b6bde6a70bddfbd0c\i2c_bus_mon
+        2   $paramod$1640a3909b08547ce95942764327e98b8deac284\i2c_in_filt
+        1   $paramod$3fd8609f6ef7297476efbf92ad00db6642d056a5\i2c_apb_regs
+        1   $paramod$87aa0403ca004744e53f7f4c2106de0c555df279\i2c_bit_engine
+        1   $paramod\i2c_byte_ctrl\TW=s32'00000000000000000000000000011000
+

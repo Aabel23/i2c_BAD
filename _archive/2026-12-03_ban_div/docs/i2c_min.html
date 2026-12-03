@@ -1,0 +1,590 @@
+<title>I2C master tối giản</title>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Light theme only, by the team's request. */
+:root{
+  color-scheme: light;
+  --paper:#FBFCFC; --ink:#18222D; --ink2:#3A4754; --muted:#67737F; --rule:#D3DAE0; --faint:#EEF2F5;
+  --accent:#1D5296; --accent-soft:#E7EEF7; --scl:#1D5296; --sda:#A0561A; --sda-soft:#F6EBDF;
+  --sans:"Be Vietnam Pro", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box}
+body{background:var(--paper); color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.7;
+  padding-inline:20px; padding-block:0 64px; -webkit-font-smoothing:antialiased}
+.wrap{max-width:1160px; margin:0 auto; display:grid; grid-template-columns:1fr; gap:40px}
+main{max-width:780px; min-width:0}
+@media (min-width:1100px){
+  .wrap{grid-template-columns:210px minmax(0,780px)}
+  nav.toc{position:sticky; top:calc(env(safe-area-inset-top, 0px) + 24px); align-self:start; max-height:calc(100vh - 48px); overflow:auto}
+}
+nav.toc{font-size:13.5px; line-height:1.5; padding-top:40px}
+nav.toc h2{font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:600; margin:0 0 10px}
+nav.toc ol{list-style:none; margin:0; padding:0; display:grid; gap:6px}
+nav.toc a{color:var(--ink2); text-decoration:none}
+nav.toc a:hover, nav.toc a:focus-visible{color:var(--accent); text-decoration:underline}
+nav.toc .n{display:inline-block; width:1.8em; color:var(--muted); font-variant-numeric:tabular-nums}
+
+header.title{padding-top:40px; padding-bottom:8px; border-bottom:1.5px solid var(--ink); margin-bottom:28px}
+.kicker{font-size:12px; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); font-weight:600; margin:0 0 10px}
+h1{font-size:clamp(28px,4.2vw,38px); line-height:1.2; font-weight:700; margin:0 0 10px; text-wrap:balance; letter-spacing:-.01em}
+.sub{font-size:17.5px; color:var(--ink2); margin:0 0 14px; max-width:62ch}
+.meta{font-size:13.5px; color:var(--muted); margin:0 0 14px}
+.meta code{font-size:12.5px}
+
+h2{font-size:23px; line-height:1.3; font-weight:700; margin:48px 0 12px; text-wrap:balance; scroll-margin-top:20px}
+h2 .n, h3 .n{color:var(--accent); font-variant-numeric:tabular-nums; margin-right:.5em}
+h3{font-size:18px; line-height:1.35; font-weight:600; margin:30px 0 8px; scroll-margin-top:20px}
+p{margin:0 0 14px; max-width:68ch}
+ul, ol.steps{margin:0 0 16px; padding-left:1.3em; max-width:68ch}
+li{margin:4px 0}
+strong{font-weight:600}
+a{color:var(--accent)}
+code, .mono{font-family:var(--mono); font-size:.88em; background:var(--faint); padding:.05em .3em; border-radius:3px}
+.lead{font-size:17px; color:var(--ink2)}
+
+.summary{border-left:3px solid var(--accent); background:var(--accent-soft); padding:16px 20px; margin:0 0 8px}
+.summary p{margin:0 0 10px}
+.summary p:last-child{margin:0}
+.note{border:1px solid var(--rule); padding:12px 16px; margin:0 0 16px; font-size:15px; color:var(--ink2); max-width:68ch}
+.note strong{color:var(--ink)}
+
+.tbl{overflow-x:auto; margin:6px 0 20px}
+table{border-collapse:collapse; width:100%; font-size:14.5px; line-height:1.55; border-top:1.5px solid var(--ink); border-bottom:1.5px solid var(--ink)}
+th{text-align:left; font-weight:600; font-size:13px; color:var(--ink2); padding:8px 10px; border-bottom:1px solid var(--ink); white-space:nowrap}
+td{padding:7px 10px; border-top:1px solid var(--faint); vertical-align:top}
+tr:first-child td{border-top:0}
+td.id, td.mono{font-family:var(--mono); font-size:13px; white-space:nowrap}
+td.num{font-variant-numeric:tabular-nums; white-space:nowrap; text-align:right}
+td.c{text-align:center}
+.cap{font-size:13.5px; color:var(--muted); margin:-12px 0 20px; max-width:68ch}
+
+figure{margin:20px 0 26px}
+.fig{overflow-x:auto; border-top:1px solid var(--rule); border-bottom:1px solid var(--rule); padding:14px 0; background:#fff}
+.fig svg{display:block; margin:0 auto; max-width:100%; height:auto}
+figcaption{font-size:14px; color:var(--ink2); margin-top:10px; max-width:68ch}
+figcaption b{color:var(--ink); font-weight:600}
+
+table.bits td, table.bits th{text-align:center; font-family:var(--mono); font-size:13.5px}
+table.bits td:first-child, table.bits th:first-child{text-align:left; font-family:var(--sans); font-size:14px; white-space:nowrap}
+table.bits td.lost{background:var(--sda-soft); color:var(--sda); font-weight:600}
+table.bits td.gone{color:var(--muted)}
+
+pre{font-family:var(--mono); font-size:13.5px; background:var(--faint); padding:12px 16px; overflow-x:auto; margin:0 0 16px; line-height:1.6}
+.ok{color:#2D6A45; font-weight:600}
+dl.terms{display:grid; grid-template-columns:minmax(120px,auto) 1fr; gap:6px 18px; margin:0 0 16px; max-width:72ch; font-size:15px}
+dl.terms dt{font-weight:600; font-family:var(--mono); font-size:13.5px; padding-top:2px}
+dl.terms dd{margin:0; color:var(--ink2)}
+@media (max-width:520px){ dl.terms{grid-template-columns:1fr; gap:2px} dl.terms dd{margin-bottom:8px} }
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Mục lục">
+  <h2>Mục lục</h2>
+  <ol>
+    <li><a href="#thuat-ngu"><span class="n">1</span>Thuật ngữ</a></li>
+    <li><a href="#bai-toan"><span class="n">2</span>Bài toán</a></li>
+    <li><a href="#tong-quan"><span class="n">3</span>Tổng quan lõi</a></li>
+    <li><a href="#chan"><span class="n">4</span>Chân của lõi</a></li>
+    <li><a href="#thanh-ghi"><span class="n">5</span>Thanh ghi</a></li>
+    <li><a href="#cach-dung"><span class="n">6</span>Cách dùng</a></li>
+    <li><a href="#ben-trong"><span class="n">7</span>Hoạt động bên trong</a></li>
+    <li><a href="#kiem-chung"><span class="n">8</span>Kiểm chứng</a></li>
+    <li><a href="#tong-hop"><span class="n">9</span>Tổng hợp</a></li>
+    <li><a href="#gioi-han"><span class="n">10</span>Giới hạn, lý do nâng cấp</a></li>
+    <li><a href="#ket-luan"><span class="n">11</span>Kết luận</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="title">
+  <p class="kicker">Đồ án thiết kế vi mạch · Nhóm 3 · nhánh tối giản</p>
+  <h1>Lõi I2C master tối giản</h1>
+  <p class="sub">Bản cắt gọn của lõi I2C chống treo bus: CPU ra lệnh từng byte, lõi gỡ bus khi CPU yêu cầu, và nhiều master dùng chung một bus được.</p>
+  <p class="meta">Đặc tả và kiến trúc, phiên bản 0.1 · 03/12/2026 · thư mục <code>i2c_min/</code> · bản đầy đủ nằm ở <code>i2c/</code></p>
+</header>
+
+<div class="summary">
+  <p><strong>Tóm tắt.</strong> Bản này trả lời một câu hỏi: nếu bỏ đi càng nhiều càng tốt, lõi còn giải được bài toán bus treo không, và từ chỗ nào thì bắt đầu thiếu. Lõi chỉ giữ những gì tài liệu chuẩn đòi hỏi: chờ có giới hạn thời gian, gỡ SDA kẹt bằng tối đa 9 xung clock, và phân xử khi có nhiều master.</p>
+  <p>Kết quả: 6 module, 609 dòng Verilog, 5 thanh ghi. Tổng hợp sang thư viện sky130 được 1&nbsp;291 cell, 214 flip-flop, 11&nbsp;592&nbsp;µm², bằng khoảng 42% diện tích bản đầy đủ. Cả 16 bài kiểm tra đều đạt trên mã RTL và trên netlist sau tổng hợp. Những chỗ bản tối giản không làm được nằm ở <a href="#gioi-han">mục 10</a>; đó cũng là lý do để nâng cấp lên bản đầy đủ.</p>
+</div>
+
+<!-- 1 -->
+<section id="thuat-ngu">
+<h2><span class="n">1</span>Thuật ngữ</h2>
+<p>Các từ viết tắt dưới đây được giải nghĩa thêm một lần nữa ở chỗ chúng xuất hiện lần đầu trong mỗi mục.</p>
+<dl class="terms">
+  <dt>I2C</dt><dd>Bus nối tiếp hai dây (Inter-Integrated Circuit) dùng để nối vi điều khiển với các IC ngoại vi trên cùng bo mạch.</dd>
+  <dt>SCL, SDA</dt><dd>Dây clock và dây dữ liệu của I2C.</dd>
+  <dt>master, target</dt><dd>Master phát clock và bắt đầu giao dịch. Target (trước đây gọi là slave) trả lời khi được gọi đúng địa chỉ.</dd>
+  <dt>open-drain</dt><dd>Mỗi thiết bị chỉ được kéo dây xuống 0; điện trở kéo lên trên bo làm ra mức 1. Vì thế chỉ cần một thiết bị kéo là dây xuống 0.</dd>
+  <dt>START, Sr, STOP</dt><dd>START: SDA xuống trong lúc SCL cao, mở đầu giao dịch. Sr (repeated START): START mới khi chưa kết thúc giao dịch cũ. STOP: SDA lên trong lúc SCL cao, kết thúc giao dịch.</dd>
+  <dt>ACK, NACK</dt><dd>Bit thứ 9 sau mỗi byte. Bên nhận kéo SDA xuống (ACK) để báo đã nhận, hoặc để SDA cao (NACK) để báo không nhận nữa.</dd>
+  <dt>kéo dãn clock</dt><dd>Target giữ SCL ở mức thấp để bắt master chờ (clock stretching).</dd>
+  <dt>phân xử</dt><dd>Khi hai master cùng phát, master nào gửi bit 1 mà đọc thấy 0 trên dây thì thua và rút lui (arbitration).</dd>
+  <dt>APB</dt><dd>Advanced Peripheral Bus của ARM, bản APB3: bus đơn giản để CPU đọc, ghi thanh ghi của ngoại vi.</dd>
+  <dt>pclk</dt><dd>Clock của bus APB, cũng là clock duy nhất trong lõi (50&nbsp;MHz khi tổng hợp).</dd>
+  <dt>FSM</dt><dd>Máy trạng thái hữu hạn (finite state machine).</dd>
+  <dt>timeout</dt><dd>Ngưỡng thời gian chờ tối đa. Quá ngưỡng thì lõi bỏ chờ và báo lỗi.</dd>
+  <dt>RTL, netlist</dt><dd>RTL: mã Verilog mô tả thiết kế. Netlist: mạch cổng logic sau khi tổng hợp.</dd>
+  <dt>GLS, STA</dt><dd>GLS: mô phỏng trên netlist (gate-level simulation). STA: phân tích timing tĩnh, kiểm mạch có chạy kịp ở tần số clock đặt ra không.</dd>
+  <dt>flip-flop</dt><dd>Phần tử nhớ 1 bit; số flip-flop cho biết thiết kế lưu bao nhiêu trạng thái.</dd>
+  <dt>BQ76952</dt><dd>IC đo pin của Texas Instruments, dùng làm target ví dụ (địa chỉ 0x08) trên bo quản lý pin (BMS).</dd>
+</dl>
+</section>
+
+<!-- 2 -->
+<section id="bai-toan">
+<h2><span class="n">2</span>Bài toán</h2>
+<p>Bus I2C có thể bị treo: một thiết bị giữ SCL hoặc SDA ở mức thấp mãi mãi. Một master thông thường khi đó cũng treo theo, vì nó chờ dây lên mà không có giới hạn thời gian. Trên bo quản lý pin, treo bus nghĩa là CPU mất số đo điện áp và nhiệt độ của pin. Có ba kiểu treo, và lõi xử lý từng kiểu như sau:</p>
+<div class="tbl"><table>
+  <thead><tr><th>Kiểu treo</th><th>Chuyện gì xảy ra</th><th>Lõi tối giản làm gì</th></tr></thead>
+  <tbody>
+    <tr><td>Target giữ SDA thấp</td><td>Master bị reset đúng lúc target đang gửi một bit 0. Target vẫn chờ xung SCL để gửi nốt nên giữ SDA thấp mãi; master không phát START được nữa.</td><td>Báo <code>BUS_STUCK</code>. Khi CPU ra lệnh <code>RECOVER</code>, lõi phát tối đa 9 xung SCL cho target gửi nốt rồi phát STOP. Đây là cách chuẩn I2C (tài liệu UM10204 của NXP) khuyên làm.</td></tr>
+    <tr><td>Target giữ SCL thấp</td><td>Target kéo dãn clock quá lâu, hoặc treo trong lúc kéo dãn.</td><td>Mọi lần chờ SCL đều có timeout. Quá ngưỡng thì lõi thả cả hai dây và báo <code>TIMEOUT</code>. Master không thể tự gỡ SCL kẹt; việc đó cần reset phần cứng target.</td></tr>
+    <tr><td>Target không trả lời</td><td>Target mất nguồn, hỏng hoặc sai địa chỉ.</td><td>Bit thứ 9 là NACK, lõi báo <code>RX_NACK</code> để phần mềm phát STOP.</td></tr>
+  </tbody>
+</table></div>
+<p>Ngoài ra, lõi chịu được việc có master khác trên cùng bus: nó chờ bus rảnh trước khi phát START, và rút lui đúng luật khi thua phân xử. Bản đầy đủ không có tính năng này.</p>
+</section>
+
+<!-- 3 -->
+<section id="tong-quan">
+<h2><span class="n">3</span>Tổng quan lõi</h2>
+<p>Lõi gồm sáu module, chạy trên một clock duy nhất là pclk (clock của bus APB). CPU ghi lệnh vào thanh ghi; bộ điều khiển byte chia lệnh thành từng bit; bộ tạo bit là khối duy nhất được kéo dây SCL, SDA. Mức thật của hai dây đi qua bộ lọc rồi quay về bộ tạo bit và bộ giám sát bus.</p>
+<figure>
+<div class="fig">
+<svg viewBox="0 0 800 330" width="800" font-family="Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="13" role="img" aria-label="Sơ đồ khối sáu module của lõi">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3A4754"/></marker>
+  </defs>
+  <g fill="#FFFFFF" stroke="#18222D" stroke-width="1.3">
+    <rect x="10" y="84" width="90" height="60" rx="4"/>
+    <rect x="150" y="80" width="120" height="68" rx="4"/>
+    <rect x="340" y="80" width="150" height="68" rx="4"/>
+    <rect x="560" y="80" width="120" height="68" rx="4"/>
+    <rect x="560" y="200" width="120" height="56" rx="4"/>
+    <rect x="340" y="200" width="150" height="56" rx="4"/>
+    <rect x="688" y="276" width="104" height="44" rx="4"/>
+  </g>
+  <g fill="#18222D" text-anchor="middle" font-weight="600">
+    <text x="55" y="110">CPU</text>
+    <text x="210" y="108">Thanh ghi</text>
+    <text x="415" y="108">Bộ điều khiển byte</text>
+    <text x="620" y="108">Bộ tạo bit</text>
+    <text x="620" y="224">Bộ lọc vào ×2</text>
+    <text x="415" y="224">Giám sát bus</text>
+    <text x="740" y="295">Target</text>
+  </g>
+  <g fill="#67737F" text-anchor="middle" font-size="11.5">
+    <text x="55" y="128">firmware BMS</text>
+    <text x="210" y="127">5 thanh ghi</text>
+    <text x="415" y="127">8 trạng thái</text>
+    <text x="620" y="127">START · bit · STOP</text>
+    <text x="620" y="243">bỏ gai &lt; 60 ns</text>
+    <text x="415" y="243">bận · rảnh · kẹt</text>
+    <text x="740" y="312">BQ76952 @ 0x08</text>
+  </g>
+  <text x="796" y="18" fill="#67737F" font-size="11.5" text-anchor="end">điện trở kéo lên trên bo</text>
+  <line x1="730" y1="30" x2="730" y2="276" stroke="#1D5296" stroke-width="2.2"/>
+  <line x1="760" y1="30" x2="760" y2="276" stroke="#A0561A" stroke-width="2.2"/>
+  <text x="722" y="44" fill="#1D5296" font-weight="600" text-anchor="end">SCL</text>
+  <text x="768" y="44" fill="#A0561A" font-weight="600">SDA</text>
+  <g stroke="#3A4754" stroke-width="1.3" fill="none" marker-end="url(#ar)">
+    <line x1="100" y1="114" x2="147" y2="114"/>
+    <line x1="270" y1="102" x2="337" y2="102"/>
+    <line x1="340" y1="128" x2="273" y2="128"/>
+    <line x1="490" y1="102" x2="557" y2="102"/>
+    <line x1="560" y1="128" x2="493" y2="128"/>
+    <line x1="680" y1="100" x2="727" y2="100"/>
+    <line x1="680" y1="128" x2="757" y2="128"/>
+    <line x1="730" y1="222" x2="683" y2="222"/>
+    <line x1="760" y1="240" x2="683" y2="240"/>
+    <line x1="620" y1="200" x2="620" y2="151"/>
+    <line x1="560" y1="228" x2="493" y2="228"/>
+    <line x1="415" y1="200" x2="415" y2="151"/>
+    <path d="M340,236 H210 V151"/>
+  </g>
+  <g fill="#18222D"><circle cx="730" cy="100" r="3"/><circle cx="760" cy="128" r="3"/><circle cx="730" cy="222" r="3"/><circle cx="760" cy="240" r="3"/></g>
+  <g fill="#3A4754" font-size="11.5" text-anchor="middle">
+    <text x="124" y="106">APB</text>
+    <text x="305" y="95">lệnh</text>
+    <text x="305" y="143">kết quả</text>
+    <text x="525" y="95">lệnh bit</text>
+    <text x="525" y="143">xong, lỗi</text>
+    <text x="704" y="93">scl_oe</text>
+    <text x="704" y="121">sda_oe</text>
+  </g>
+  <g fill="#3A4754" font-size="11.5">
+    <text x="626" y="180">mức đã lọc</text>
+    <text x="421" y="180">rảnh, kẹt</text>
+    <text x="216" y="196">bus bận</text>
+  </g>
+</svg>
+</div>
+<figcaption><b>Hình 1.</b> Sáu module của lõi. Mũi tên chỉ hướng tín hiệu. <code>scl_oe</code>, <code>sda_oe</code> bằng 1 nghĩa là kéo dây xuống 0; lõi không bao giờ tự đẩy dây lên 1 (open-drain).</figcaption>
+</figure>
+<div class="tbl"><table>
+  <thead><tr><th>Module</th><th>File</th><th>Việc của nó</th><th>Flip-flop</th></tr></thead>
+  <tbody>
+    <tr><td>Thanh ghi</td><td class="mono">i2c_apb_regs.v</td><td>Giải mã truy cập APB, giữ cấu hình, lọc bỏ lệnh sai, cho CPU đọc trạng thái.</td><td class="num">49</td></tr>
+    <tr><td>Bộ điều khiển byte</td><td class="mono">i2c_byte_ctrl.v</td><td>FSM (máy trạng thái) 8 trạng thái: biến một lệnh của CPU thành chuỗi START, 8 bit, bit ACK, STOP; chạy chuỗi gỡ bus.</td><td class="num">38</td></tr>
+    <tr><td>Bộ tạo bit</td><td class="mono">i2c_bit_engine.v</td><td>Phát từng thao tác trên dây (START, Sr, một bit, STOP) đúng thời gian của chuẩn; chờ SCL có timeout; phát hiện thua phân xử.</td><td class="num">56</td></tr>
+    <tr><td>Giám sát bus</td><td class="mono">i2c_bus_mon.v</td><td>Luôn chạy: biết bus đang bận hay rảnh, đo thời gian bus bị người khác giữ, tạo nhịp 1&nbsp;µs cho mọi timeout.</td><td class="num">57</td></tr>
+    <tr><td>Bộ lọc vào ×2</td><td class="mono">i2c_in_filt.v</td><td>Đưa mức SCL, SDA về miền pclk và bỏ gai nhiễu ngắn. Giữ nguyên từ bản đầy đủ.</td><td class="num">2 × 7</td></tr>
+    <tr><td>Nối dây</td><td class="mono">i2c_master_top.v</td><td>Nối năm khối trên và đưa chân ra ngoài.</td><td class="num">0</td></tr>
+  </tbody>
+</table></div>
+</section>
+
+<!-- 4 -->
+<section id="chan">
+<h2><span class="n">4</span>Chân của lõi</h2>
+<div class="tbl"><table>
+  <thead><tr><th>Chân</th><th>Hướng</th><th>Số bit</th><th>Mô tả</th></tr></thead>
+  <tbody>
+    <tr><td class="id">pclk</td><td>vào</td><td class="num">1</td><td>Clock duy nhất của lõi, 50&nbsp;MHz.</td></tr>
+    <tr><td class="id">presetn</td><td>vào</td><td class="num">1</td><td>Reset, tích cực mức thấp.</td></tr>
+    <tr><td class="id">psel, penable, pwrite</td><td>vào</td><td class="num">1 mỗi chân</td><td>Ba tín hiệu điều khiển của APB (bus thanh ghi).</td></tr>
+    <tr><td class="id">paddr</td><td>vào</td><td class="num">8</td><td>Địa chỉ byte, chia hết cho 4; lõi chỉ đọc bit [4:2].</td></tr>
+    <tr><td class="id">pwdata, prdata</td><td>vào, ra</td><td class="num">32</td><td>Dữ liệu ghi, dữ liệu đọc.</td></tr>
+    <tr><td class="id">pready, pslverr</td><td>ra</td><td class="num">1 mỗi chân</td><td>Luôn 1 và luôn 0: mọi truy cập xong ngay, không bao giờ báo lỗi APB.</td></tr>
+    <tr><td class="id">scl_i, sda_i</td><td>vào</td><td class="num">1 mỗi chân</td><td>Mức thật trên dây, không đồng bộ với pclk.</td></tr>
+    <tr><td class="id">scl_oe, sda_oe</td><td>ra</td><td class="num">1 mỗi chân</td><td>1 = kéo dây xuống 0; 0 = thả dây. Chân pad luôn xuất 0.</td></tr>
+  </tbody>
+</table></div>
+<p>Lõi có một tham số lúc tổng hợp, <code>CLK_PER_US</code> = 50: số chu kỳ pclk trong 1&nbsp;µs. Mọi timeout đếm theo µs nên tham số này phải khớp với tần số pclk thật.</p>
+</section>
+
+<!-- 5 -->
+<section id="thanh-ghi">
+<h2><span class="n">5</span>Thanh ghi</h2>
+<p>Lõi có năm thanh ghi 32 bit. Bit không nêu tên đọc ra 0 và ghi vào không có tác dụng.</p>
+<div class="tbl"><table>
+  <thead><tr><th>Địa chỉ</th><th>Tên</th><th>Truy cập</th><th>Sau reset</th><th>Nội dung</th></tr></thead>
+  <tbody>
+    <tr><td class="id">0x00</td><td class="id">CTRL</td><td>đọc, ghi</td><td class="num">0</td><td>Bit 0 <code>EN</code>: 1 = bật lõi. Ghi 0 thì lõi thả ngay cả hai dây và về trạng thái chờ.</td></tr>
+    <tr><td class="id">0x04</td><td class="id">DIV</td><td>đọc, ghi</td><td class="num">250</td><td>Bit 15:0: số chu kỳ pclk của nửa chu kỳ SCL (mục 7.2). Ghi lúc lõi đang bận bị bỏ qua.</td></tr>
+    <tr><td class="id">0x08</td><td class="id">TOUT</td><td>đọc, ghi</td><td class="num">25&nbsp;000</td><td>Bit 23:0: ngưỡng timeout, đơn vị µs (mặc định 25&nbsp;ms). Ghi lúc lõi đang bận bị bỏ qua.</td></tr>
+    <tr><td class="id">0x0C</td><td class="id">DATA</td><td>ghi / đọc</td><td class="num">0</td><td>Ghi: bit 7:0 là byte sẽ gửi. Đọc: bit 7:0 là byte vừa nhận.</td></tr>
+    <tr><td class="id">0x10</td><td class="id">CMD / STATUS</td><td>ghi / đọc</td><td class="num">—</td><td>Ghi: một lệnh (bảng 2). Đọc: trạng thái (bảng 3).</td></tr>
+  </tbody>
+</table></div>
+<p class="cap">Bảng 1. Bản đồ thanh ghi.</p>
+
+<div class="tbl"><table>
+  <thead><tr><th>Bit</th><th>Tên</th><th>Giá trị</th><th>Ý nghĩa</th></tr></thead>
+  <tbody>
+    <tr><td class="num">0</td><td class="id">STA</td><td class="id">0x01</td><td>Phát START, hoặc Sr (repeated START) nếu lõi đang giữ bus. Luôn đi kèm <code>WR</code> để gửi byte địa chỉ.</td></tr>
+    <tr><td class="num">1</td><td class="id">STO</td><td class="id">0x02</td><td>Phát STOP sau khi xong phần còn lại của lệnh.</td></tr>
+    <tr><td class="num">2</td><td class="id">WR</td><td class="id">0x04</td><td>Gửi byte trong <code>DATA</code>, rồi đọc bit ACK vào <code>RX_NACK</code>.</td></tr>
+    <tr><td class="num">3</td><td class="id">RD</td><td class="id">0x08</td><td>Đọc một byte vào <code>DATA</code>, rồi gửi ACK.</td></tr>
+    <tr><td class="num">4</td><td class="id">NACK</td><td class="id">0x10</td><td>Chỉ dùng với <code>RD</code>: gửi NACK thay vì ACK, để báo target đây là byte cuối.</td></tr>
+    <tr><td class="num">5</td><td class="id">RECOVER</td><td class="id">0x20</td><td>Chạy chuỗi gỡ bus (mục 7.6). Không đi cùng bit nào khác.</td></tr>
+  </tbody>
+</table></div>
+<p class="cap">Bảng 2. Thanh ghi CMD.</p>
+<p>Lõi chỉ nhận các lệnh sau: <code>STA+WR</code>, <code>STA+WR+STO</code>, <code>WR</code>, <code>WR+STO</code>, <code>RD</code>, <code>RD+NACK</code>, <code>RD+STO</code>, <code>RD+NACK+STO</code>, <code>STO</code> và <code>RECOVER</code>. Trừ lệnh có <code>STA</code> và lệnh <code>RECOVER</code>, mọi lệnh khác chỉ chạy khi lõi đang giữ bus (<code>OWN</code> = 1). Lệnh sai, lệnh ghi lúc lõi đang bận, hoặc lệnh ghi khi <code>EN</code> = 0 đều bị bỏ qua mà không báo gì.</p>
+
+<div class="tbl"><table>
+  <thead><tr><th>Bit</th><th>Tên</th><th>Bằng 1 khi</th></tr></thead>
+  <tbody>
+    <tr><td class="num">0</td><td class="id">BUSY</td><td>Lõi đang chạy một lệnh. Lệnh xong khi bit này về 0.</td></tr>
+    <tr><td class="num">1</td><td class="id">RX_NACK</td><td>Bit ACK đọc được sau <code>WR</code> là NACK (target không nhận).</td></tr>
+    <tr><td class="num">2</td><td class="id">ARB_LOST</td><td>Lõi thua phân xử: một master khác đang dùng bus. Lõi đã thả bus.</td></tr>
+    <tr><td class="num">3</td><td class="id">TIMEOUT</td><td>SCL bị giữ thấp lâu hơn <code>TOUT</code>. Lõi đã thả bus.</td></tr>
+    <tr><td class="num">4</td><td class="id">BUS_STUCK</td><td>Chờ bus rảnh để phát START quá <code>TOUT</code> trong lúc SCL cao, tức là SDA bị giữ thấp. Lõi chưa phát gì.</td></tr>
+    <tr><td class="num">5</td><td class="id">REC_FAIL</td><td>Lệnh <code>RECOVER</code> đã phát 9 xung mà SDA vẫn thấp, hoặc bus vẫn không rảnh sau đó.</td></tr>
+    <tr><td class="num">6</td><td class="id">OWN</td><td>Lõi đang giữ bus: đã phát START và chưa phát STOP.</td></tr>
+    <tr><td class="num">7</td><td class="id">BUS_BUSY</td><td>Trên bus đang có giao dịch (đã thấy START, chưa thấy STOP), của bất kỳ master nào.</td></tr>
+    <tr><td class="num">8, 9</td><td class="id">SCL, SDA</td><td>Mức hiện tại của dây sau bộ lọc, để phần mềm tự kiểm tra.</td></tr>
+  </tbody>
+</table></div>
+<p class="cap">Bảng 3. Thanh ghi STATUS. Bit 1 đến 5 mô tả lệnh vừa xong và được xóa khi lệnh mới bắt đầu.</p>
+</section>
+
+<!-- 6 -->
+<section id="cach-dung">
+<h2><span class="n">6</span>Cách dùng</h2>
+<p>Mỗi lệnh chạy theo cùng một nhịp: ghi byte cần gửi vào <code>DATA</code> (nếu có), ghi lệnh vào <code>CMD</code>, rồi đọc <code>STATUS</code> cho tới khi <code>BUSY</code> = 0. Lõi không có ngắt nên CPU phải tự hỏi vòng như vậy.</p>
+<h3><span class="n">6.1</span>Bật lõi</h3>
+<ol class="steps">
+  <li>Ghi <code>DIV</code> = 250 cho Standard-mode (100&nbsp;kHz) hoặc 65 cho Fast-mode, khi pclk = 50&nbsp;MHz.</li>
+  <li>Ghi <code>TOUT</code> nếu muốn ngưỡng timeout khác 25&nbsp;ms.</li>
+  <li>Ghi <code>CTRL</code> = 1.</li>
+</ol>
+<h3><span class="n">6.2</span>Ghi một byte vào thanh ghi 0x20 của target 0x08</h3>
+<ol class="steps">
+  <li><code>DATA</code> = 0x10 (địa chỉ 0x08 dịch trái một bit, bit cuối 0 = ghi), <code>CMD</code> = <code>STA+WR</code> (0x05). Chờ xong, kiểm <code>RX_NACK</code> = 0.</li>
+  <li><code>DATA</code> = 0x20 (số thanh ghi trong target), <code>CMD</code> = <code>WR</code> (0x04). Chờ xong, kiểm <code>RX_NACK</code> = 0.</li>
+  <li><code>DATA</code> = giá trị cần ghi, <code>CMD</code> = <code>WR+STO</code> (0x06). Chờ xong; lõi đã thả bus.</li>
+</ol>
+<h3><span class="n">6.3</span>Đọc điện áp cell 1 của BQ76952</h3>
+<p>BQ76952 trả điện áp cell 1 khi đọc lệnh trực tiếp 0x14: hai byte, byte thấp trước, đơn vị mV.</p>
+<ol class="steps">
+  <li><code>DATA</code> = 0x10, <code>CMD</code> = <code>STA+WR</code>: gọi target để ghi.</li>
+  <li><code>DATA</code> = 0x14, <code>CMD</code> = <code>WR</code>: gửi số lệnh.</li>
+  <li><code>DATA</code> = 0x11, <code>CMD</code> = <code>STA+WR</code>: lõi phát Sr (repeated START) vì đang giữ bus, rồi gọi target để đọc.</li>
+  <li><code>CMD</code> = <code>RD</code> (0x08): đọc byte thấp, gửi ACK. Đọc <code>DATA</code>.</li>
+  <li><code>CMD</code> = <code>RD+NACK+STO</code> (0x1A): đọc byte cao, gửi NACK rồi STOP. Đọc <code>DATA</code>.</li>
+</ol>
+<p>Trong mô phỏng, chuỗi này đọc ra 0x0E34, tức 3&nbsp;636&nbsp;mV (bài V-03).</p>
+<h3><span class="n">6.4</span>Xử lý lỗi</h3>
+<ul>
+  <li><strong><code>BUS_STUCK</code></strong>: ghi <code>CMD</code> = <code>RECOVER</code>. Nếu xong mà <code>REC_FAIL</code> = 0 thì làm lại giao dịch. Nếu <code>REC_FAIL</code> = 1 thì phải reset phần cứng hoặc cắt nguồn target.</li>
+  <li><strong><code>TIMEOUT</code></strong>: lõi đã thả bus. Thử lại sau; nếu SCL vẫn bị giữ thấp (đọc bit <code>SCL</code>) thì cũng phải reset phần cứng target.</li>
+  <li><strong><code>ARB_LOST</code></strong>: một master khác đang dùng bus. Làm lại từ đầu giao dịch; lõi tự chờ bus rảnh trước khi phát START.</li>
+  <li><strong><code>RX_NACK</code></strong>: lõi vẫn giữ bus. Phần mềm gửi <code>STO</code> để kết thúc.</li>
+</ul>
+</section>
+
+<!-- 7 -->
+<section id="ben-trong">
+<h2><span class="n">7</span>Hoạt động bên trong</h2>
+
+<h3><span class="n">7.1</span>Bộ lọc vào</h3>
+<p>Dây SCL, SDA thay đổi không theo nhịp pclk, nên mỗi dây đi qua hai flip-flop nối tiếp để đồng bộ về pclk. Sau đó bộ lọc chỉ chấp nhận mức mới khi nó giữ nguyên 3 chu kỳ liền (60&nbsp;ns ở 50&nbsp;MHz). Gai nhiễu ngắn hơn bị bỏ qua; chuẩn I2C yêu cầu bỏ được gai 50&nbsp;ns ở Fast-mode. Tổng độ trễ là 5 chu kỳ, tức 100&nbsp;ns.</p>
+
+<h3><span class="n">7.2</span>Bộ tạo bit và thời gian SCL</h3>
+<p>Bộ tạo bit nhận từng thao tác từ bộ điều khiển byte: START, Sr, một bit (gửi hoặc đọc), STOP. Mọi khoảng thời gian đều suy ra từ một giá trị <code>DIV</code>: SCL thấp <code>DIV</code> chu kỳ, SCL cao <code>DIV</code> chu kỳ, và SDA đổi giá trị sau khi SCL xuống <code>DIV</code>/2 chu kỳ. Thời gian chờ trước START, sau START, trước STOP và sau STOP cũng bằng <code>DIV</code> chu kỳ.</p>
+<div class="tbl"><table>
+  <thead><tr><th>Chế độ</th><th>DIV</th><th>SCL thấp = SCL cao</th><th>Chuẩn đòi tối thiểu</th><th>Tần số SCL</th></tr></thead>
+  <tbody>
+    <tr><td>Standard-mode</td><td class="num">250</td><td class="num">5,0 µs</td><td>thấp 4,7 µs, cao 4,0 µs</td><td>khoảng 95 kHz (tính)</td></tr>
+    <tr><td>Fast-mode</td><td class="num">65</td><td class="num">1,3 µs</td><td>thấp 1,3 µs, cao 0,6 µs</td><td>321 kHz (đo, bài V-06)</td></tr>
+  </tbody>
+</table></div>
+<p class="cap">Bảng 4. Giá trị <code>DIV</code> ở pclk = 50&nbsp;MHz, thời gian lên của dây 300&nbsp;ns. Chu kỳ SCL dài hơn 2 × <code>DIV</code> một chút vì còn thời gian lên của dây và độ trễ của bộ lọc.</p>
+<p>Vì SCL thấp và SCL cao luôn bằng nhau, mà chuẩn đòi SCL thấp ít nhất 1,3&nbsp;µs, Fast-mode chỉ đạt khoảng 320&nbsp;kHz thay vì 400&nbsp;kHz. Đây là giới hạn đầu tiên của bản tối giản (mục 10).</p>
+
+<h3><span class="n">7.3</span>Kéo dãn clock và timeout</h3>
+<p>Khi muốn SCL lên, bộ tạo bit thả dây rồi chờ cho tới khi thật sự thấy SCL = 1. Nếu target đang kéo dãn clock (giữ SCL thấp), bộ tạo bit chờ theo. Thời gian SCL cao chỉ bắt đầu đếm từ lúc thấy SCL lên, nên kéo dãn không làm hỏng timing.</p>
+<p>Mỗi lần chờ như vậy bị giới hạn bởi <code>TOUT</code> (tính bằng µs). Quá ngưỡng, bộ tạo bit thả cả hai dây và báo lỗi; lệnh kết thúc với <code>TIMEOUT</code> = 1. Trong bài V-08, target kéo dãn 3&nbsp;ms với <code>TOUT</code> = 1&nbsp;ms: lệnh kết thúc sau 1&nbsp;003&nbsp;µs.</p>
+
+<h3><span class="n">7.4</span>Giám sát bus</h3>
+<p>Khối giám sát chạy liên tục và trả lời ba câu hỏi:</p>
+<ul>
+  <li><strong>Bus có bận không?</strong> Thấy START (SDA xuống khi SCL cao) thì bận, thấy STOP (SDA lên khi SCL cao) thì hết bận, bất kể master nào phát. Nếu hai dây cùng cao liền 50&nbsp;µs thì cũng coi là hết bận; đây là quy tắc "bus rảnh" của chuẩn SMBus, giúp lõi không kẹt ở trạng thái bận khi một giao dịch bị bỏ dở mà không có STOP.</li>
+  <li><strong>Bus có rảnh để phát START không?</strong> Rảnh khi hết bận và hai dây đã cao ít nhất <code>DIV</code> chu kỳ, đủ thời gian nghỉ giữa hai giao dịch mà chuẩn đòi.</li>
+  <li><strong>Có ai giữ bus quá lâu không?</strong> Một bộ đếm µs chạy khi bus không rảnh và lõi không kéo dây nào. Đếm tới <code>TOUT</code> thì báo "kẹt".</li>
+</ul>
+
+<h3><span class="n">7.5</span>Phân xử nhiều master</h3>
+<p>Dây I2C là open-drain: bit 0 luôn thắng bit 1. Hai master cùng phát START sẽ cùng gửi địa chỉ; ở mỗi bit, master nào thả SDA (gửi 1) mà đọc thấy 0 trên dây thì biết có master khác đang gửi 0, và rút lui. Bộ tạo bit kiểm tra điều này suốt thời gian SCL cao. Khi thua, lõi thả cả hai dây và báo <code>ARB_LOST</code>; master thắng không bị ảnh hưởng gì vì dữ liệu trên dây chính là dữ liệu của nó.</p>
+<div class="tbl"><table class="bits">
+  <thead><tr><th>Bit địa chỉ</th><th>A6</th><th>A5</th><th>A4</th><th>A3</th><th>A2</th><th>A1</th><th>A0</th><th>R/W</th></tr></thead>
+  <tbody>
+    <tr><td>Master A gửi 0x08</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+    <tr><td>Master B gửi 0x0A</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td class="lost">1</td><td class="gone">—</td><td class="gone">—</td></tr>
+    <tr><td>SDA trên dây</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+  </tbody>
+</table></div>
+<p class="cap">Bảng 5. Phân xử trong bài V-13. Ở bit A1, master B thả SDA (gửi 1) nhưng đọc thấy 0, nên B thua và ngừng phát; A gửi tiếp như không có gì xảy ra.</p>
+<p>Hai master có thể chạy ở tốc độ khác nhau. Để clock trên dây vẫn đúng, bộ tạo bit kết thúc pha SCL cao sớm nếu thấy master kia đã kéo SCL xuống, và chỉ đếm pha SCL thấp xong mới thả dây. Kết quả là dây có pha thấp của master chậm hơn và pha cao của master nhanh hơn; chuẩn I2C gọi đây là đồng bộ clock.</p>
+
+<h3><span class="n">7.6</span>Gỡ bus</h3>
+<p>Lệnh <code>RECOVER</code> dùng lại thao tác STOP của bộ tạo bit làm xung gỡ. Mỗi xung kéo SCL xuống, kéo SDA xuống, thả SCL, rồi thả SDA trong lúc SCL cao. Nếu target vẫn giữ SDA thấp thì SDA không lên và đó chỉ là một xung clock cho target gửi nốt bit của nó. Khi target nhả SDA, lần thả SDA kế tiếp của lõi chính là một STOP thật.</p>
+<figure>
+<div class="fig">
+<svg viewBox="0 0 760 220" width="760" font-family="Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="12.5" role="img" aria-label="Dạng sóng khi gỡ bus">
+  <rect x="60" y="118" width="420" height="46" fill="#F6EBDF"/>
+  <text x="66" y="182" fill="#A0561A" font-size="11.5">target giữ SDA thấp</text>
+  <text x="18" y="64" fill="#1D5296" font-weight="600">SCL</text>
+  <text x="18" y="144" fill="#A0561A" font-weight="600">SDA</text>
+  <path d="M60,40 H100 V80 H160 V40 H240 V80 H300 V40 H380 V80 H440 V40 H740" fill="none" stroke="#1D5296" stroke-width="2"/>
+  <path d="M60,160 H480 V120 H740" fill="none" stroke="#A0561A" stroke-width="2"/>
+  <g stroke="#A0561A" stroke-width="1.2" stroke-dasharray="3 3" fill="none">
+    <line x1="200" y1="158" x2="200" y2="128"/>
+    <line x1="340" y1="158" x2="340" y2="128"/>
+  </g>
+  <g fill="#3A4754" font-size="11.5" text-anchor="middle">
+    <text x="200" y="112">thả SDA: chưa lên</text>
+    <text x="340" y="112">thả SDA: chưa lên</text>
+    <text x="200" y="30">xung 1</text>
+    <text x="340" y="30">xung 2</text>
+    <text x="460" y="30">xung 3</text>
+  </g>
+  <circle cx="480" cy="120" r="4" fill="#18222D"/>
+  <text x="488" y="108" fill="#18222D" font-weight="600">STOP thật: target đã nhả</text>
+  <g stroke="#67737F" stroke-width="1" fill="none">
+    <path d="M480,196 V204 H640 V196"/>
+  </g>
+  <text x="560" y="218" fill="#3A4754" font-size="11.5" text-anchor="middle">chờ bus rảnh, rồi báo gỡ xong</text>
+</svg>
+</div>
+<figcaption><b>Hình 2.</b> Gỡ bus khi target giữ SDA thấp. Hai xung đầu, lõi thả SDA lúc SCL cao nhưng SDA chưa lên. Ở xung 3, target đã gửi xong và nhả SDA, nên SDA lên trong lúc SCL cao, tạo thành STOP. Không theo tỉ lệ thời gian.</figcaption>
+</figure>
+<p>Lõi phát tối đa 9 xung, vì target đang gửi dở một byte chỉ cần tối đa 9 xung (8 bit dữ liệu và 1 bit ACK) là gửi xong. Sau xung có SDA lên, lõi còn chờ bus rảnh thật (mục 7.4) rồi mới báo gỡ xong. Hết 9 xung mà SDA vẫn thấp thì lõi báo <code>REC_FAIL</code>. Nếu trong lúc gỡ mà SCL bị giữ thấp quá <code>TOUT</code> thì lõi báo <code>TIMEOUT</code>, vì master không gỡ được SCL kẹt.</p>
+
+<h3><span class="n">7.7</span>Máy trạng thái của bộ điều khiển byte</h3>
+<figure>
+<div class="fig">
+<svg viewBox="0 0 780 300" width="780" font-family="Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="12.5" role="img" aria-label="Máy trạng thái của bộ điều khiển byte">
+  <defs>
+    <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3A4754"/></marker>
+  </defs>
+  <g fill="#FFFFFF" stroke="#18222D" stroke-width="1.3">
+    <rect x="10" y="40" width="80" height="40" rx="20" fill="#E7EEF7"/>
+    <rect x="140" y="40" width="80" height="40" rx="20"/>
+    <rect x="270" y="40" width="80" height="40" rx="20"/>
+    <rect x="400" y="40" width="80" height="40" rx="20"/>
+    <rect x="530" y="40" width="80" height="40" rx="20"/>
+    <rect x="660" y="40" width="80" height="40" rx="20"/>
+    <rect x="140" y="210" width="80" height="40" rx="20"/>
+    <rect x="320" y="210" width="80" height="40" rx="20"/>
+  </g>
+  <g fill="#18222D" font-family="IBM Plex Mono, Menlo, monospace" font-size="13" font-weight="500" text-anchor="middle">
+    <text x="50" y="65">IDLE</text>
+    <text x="180" y="65">FREE</text>
+    <text x="310" y="65">START</text>
+    <text x="440" y="65">BITS</text>
+    <text x="570" y="65">ACK</text>
+    <text x="700" y="65">STOP</text>
+    <text x="180" y="235">RPUL</text>
+    <text x="360" y="235">RFREE</text>
+  </g>
+  <g stroke="#3A4754" stroke-width="1.3" fill="none" marker-end="url(#ar2)">
+    <line x1="90" y1="60" x2="137" y2="60"/>
+    <line x1="220" y1="60" x2="267" y2="60"/>
+    <line x1="350" y1="60" x2="397" y2="60"/>
+    <line x1="480" y1="60" x2="527" y2="60"/>
+    <line x1="610" y1="60" x2="657" y2="60"/>
+    <path d="M425,40 C425,10 455,10 455,38"/>
+    <path d="M570,80 V118 H50 V83"/>
+    <path d="M26,80 V230 H137"/>
+    <line x1="220" y1="230" x2="317" y2="230"/>
+    <path d="M165,250 C165,282 195,282 195,252"/>
+  </g>
+  <line x1="700" y1="80" x2="700" y2="118" stroke="#3A4754" stroke-width="1.3"/>
+  <line x1="570" y1="118" x2="700" y2="118" stroke="#3A4754" stroke-width="1.3"/>
+  <path d="M760,150 H74 V83" fill="none" stroke="#3A4754" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ar2)"/>
+  <g fill="#3A4754" font-size="11.5" text-anchor="middle">
+    <text x="245" y="53">rảnh</text>
+    <text x="440" y="11">mỗi bit</text>
+    <text x="505" y="53">8 bit</text>
+    <text x="635" y="53">STO</text>
+    <text x="270" y="222">SDA = 1</text>
+    <text x="180" y="296">SDA = 0, chưa đủ 9 xung</text>
+  </g>
+  <g fill="#3A4754" font-size="11.5">
+    <text x="576" y="104">không STO</text>
+    <text x="706" y="104">xong</text>
+    <text x="32" y="200">RECOVER</text>
+    <text x="300" y="168">lỗi ở bất kỳ trạng thái nào: lõi đã thả bus, bật cờ lỗi</text>
+    <text x="410" y="235">bus rảnh: gỡ xong, về IDLE</text>
+    <text x="232" y="268">9 xung: REC_FAIL, về IDLE</text>
+  </g>
+</svg>
+</div>
+<figcaption><b>Hình 3.</b> Tám trạng thái của bộ điều khiển byte. Hàng trên là một lệnh truyền; hàng dưới là lệnh <code>RECOVER</code>. Từ <code>IDLE</code>, lệnh vào thẳng trạng thái đầu tiên nó cần: <code>FREE</code> nếu có <code>STA</code> mà lõi chưa giữ bus, <code>START</code> nếu có <code>STA</code> khi đang giữ bus (thành Sr), <code>BITS</code> cho <code>WR</code> hoặc <code>RD</code>, <code>STOP</code> cho lệnh chỉ có <code>STO</code>.</figcaption>
+</figure>
+<div class="tbl"><table>
+  <thead><tr><th>Trạng thái</th><th>Làm gì</th><th>Rời đi khi</th></tr></thead>
+  <tbody>
+    <tr><td class="id">IDLE</td><td>Chờ lệnh hợp lệ từ thanh ghi.</td><td>Có lệnh.</td></tr>
+    <tr><td class="id">FREE</td><td>Chờ bus rảnh trước khi phát START.</td><td>Bus rảnh; hoặc bị "kẹt" quá <code>TOUT</code> thì báo <code>BUS_STUCK</code> (SCL cao) hay <code>TIMEOUT</code> (SCL thấp).</td></tr>
+    <tr><td class="id">START</td><td>Phát START, hoặc Sr nếu đang giữ bus. Bật <code>OWN</code>.</td><td>Bộ tạo bit báo xong.</td></tr>
+    <tr><td class="id">BITS</td><td>Gửi hoặc đọc 8 bit, mỗi lần một bit.</td><td>Đủ 8 bit.</td></tr>
+    <tr><td class="id">ACK</td><td>Sau <code>WR</code>: đọc bit ACK. Sau <code>RD</code>: gửi ACK hoặc NACK, chép byte vào <code>DATA</code>.</td><td>Xong bit ACK; sang <code>STOP</code> nếu lệnh có <code>STO</code>.</td></tr>
+    <tr><td class="id">STOP</td><td>Phát STOP, tắt <code>OWN</code>.</td><td>Bộ tạo bit báo xong.</td></tr>
+    <tr><td class="id">RPUL</td><td>Phát một xung gỡ (hình 2).</td><td>SDA lên; hoặc đã đủ 9 xung.</td></tr>
+    <tr><td class="id">RFREE</td><td>Chờ bus rảnh thật sau xung gỡ cuối.</td><td>Bus rảnh; hoặc "kẹt" quá <code>TOUT</code> thì báo <code>REC_FAIL</code>.</td></tr>
+  </tbody>
+</table></div>
+<p class="cap">Bảng 6. Các trạng thái. Lỗi từ bộ tạo bit (<code>TIMEOUT</code>, <code>ARB_LOST</code>) đưa FSM về <code>IDLE</code> từ bất kỳ trạng thái nào; khi đó bộ tạo bit đã thả cả hai dây.</p>
+<p>Không có lệnh nào chờ vô hạn: bộ tạo bit chỉ chờ SCL tối đa <code>TOUT</code>, còn <code>FREE</code> và <code>RFREE</code> chỉ chờ bus rảnh tới khi bộ giám sát báo "kẹt", cũng sau <code>TOUT</code>. Chỗ duy nhất lõi đứng yên lâu là giữa hai lệnh, khi nó đang giữ bus và chờ CPU ra lệnh tiếp (mục 10).</p>
+</section>
+
+<!-- 8 -->
+<section id="kiem-chung">
+<h2><span class="n">8</span>Kiểm chứng</h2>
+<p>Testbench tự kiểm tra kết quả và chỉ dùng chân của lõi, nên cùng một bộ bài chạy được trên RTL và trên netlist sau tổng hợp. Trên bus mô phỏng có hai bản lõi (master A và master B), một target mô phỏng BQ76952 có thể bật các lỗi (NACK, kéo dãn, giữ SDA), và dây có thời gian lên 300&nbsp;ns. Một bộ kiểm tra giao thức chạy suốt các bài và báo mọi khoảng thời gian ngắn hơn mức tối thiểu của chuẩn I2C.</p>
+<div class="tbl"><table>
+  <thead><tr><th>Bài</th><th>Kịch bản</th><th>Kết quả mong đợi</th><th>Số đo</th></tr></thead>
+  <tbody>
+    <tr><td class="id">V-01</td><td>Sau reset</td><td>Thanh ghi đúng giá trị reset, cả hai master thả bus</td><td></td></tr>
+    <tr><td class="id">V-02</td><td>Ghi con trỏ và 2 byte</td><td>Target nhận đúng, bus được thả sau STOP</td><td></td></tr>
+    <tr><td class="id">V-03</td><td>Đọc điện áp cell 1 qua Sr</td><td>Đọc đúng 0x0E34</td><td>3&nbsp;636 mV</td></tr>
+    <tr><td class="id">V-04</td><td>Không có target ở địa chỉ</td><td><code>RX_NACK</code> = 1, lõi giữ bus tới khi có <code>STO</code></td><td></td></tr>
+    <tr><td class="id">V-05</td><td>Target NACK byte dữ liệu</td><td><code>RX_NACK</code> = 1 đúng byte đó</td><td></td></tr>
+    <tr><td class="id">V-06</td><td>Fast-mode, <code>DIV</code> = 65</td><td>Ghi, đọc đúng; không vi phạm timing Fast-mode</td><td>321 kHz</td></tr>
+    <tr><td class="id">V-07</td><td>Target kéo dãn 50 µs sau mỗi ACK</td><td>Dữ liệu đúng</td><td></td></tr>
+    <tr><td class="id">V-08</td><td>Kéo dãn 3 ms, <code>TOUT</code> = 1 ms</td><td><code>TIMEOUT</code>, bus được thả; giao dịch sau chạy bình thường</td><td>1&nbsp;003 µs</td></tr>
+    <tr><td class="id">V-09</td><td>Gai 40 ns ở chân SCL, SDA của lõi</td><td>Dữ liệu đúng</td><td></td></tr>
+    <tr><td class="id">V-10</td><td>Reset lõi lúc target đang gửi bit 0</td><td><code>BUS_STUCK</code>; <code>RECOVER</code> gỡ được; giao dịch sau đúng</td><td>5 xung</td></tr>
+    <tr><td class="id">V-11</td><td>SDA bị giữ thấp mãi</td><td><code>REC_FAIL</code> sau đúng 9 xung, bus được thả</td><td>9 xung</td></tr>
+    <tr><td class="id">V-12</td><td>SCL bị giữ thấp mãi</td><td><code>TIMEOUT</code> cho cả START và <code>RECOVER</code></td><td></td></tr>
+    <tr><td class="id">V-13</td><td>Hai master phát cùng lúc, tốc độ khác nhau</td><td>Master B <code>ARB_LOST</code>, master A ghi đúng</td><td></td></tr>
+    <tr><td class="id">V-14</td><td>Master B ra lệnh khi master A (chậm hơn) đang dùng bus</td><td>B chờ STOP của A rồi mới phát; cả hai ghi đúng</td><td></td></tr>
+    <tr><td class="id">V-15</td><td>Lệnh sai, lệnh khi <code>EN</code> = 0, lệnh khi đang bận</td><td>Bị bỏ qua, không có cạnh SCL nào</td><td></td></tr>
+    <tr><td class="id">V-16</td><td>Ghi <code>EN</code> = 0 giữa một byte</td><td>Bus được thả ngay; giao dịch sau đúng</td><td></td></tr>
+  </tbody>
+</table></div>
+<p class="cap">Bảng 7. Mười sáu bài kiểm tra. Cả 16 bài <span class="ok">đạt</span> trên RTL và trên netlist; bộ kiểm tra giao thức báo 0 vi phạm, không lệnh nào bị treo.</p>
+<p>Để chắc testbench thật sự bắt được lỗi, nhóm cài thử ba lỗi vào bản sao của RTL:</p>
+<ul>
+  <li>Bỏ kiểm tra phân xử trong bộ tạo bit: bài V-13 trượt.</li>
+  <li>Gỡ bus chỉ 3 xung thay vì 9: bài V-10 và V-11 trượt.</li>
+  <li>Bỏ cờ bận lấy từ START, STOP trong bộ giám sát: bài V-14 trượt. Lần đầu lỗi này lọt qua, vì master đang giữ bus chạy nhanh hơn master đang chờ, nên điều kiện "hai dây cao đủ <code>DIV</code> chu kỳ" đã đủ che lỗi. V-14 được sửa cho master giữ bus chạy chậm hơn (50&nbsp;kHz) để bài này có ý nghĩa.</li>
+</ul>
+</section>
+
+<!-- 9 -->
+<section id="tong-hop">
+<h2><span class="n">9</span>Tổng hợp</h2>
+<p>Yosys tổng hợp RTL sang thư viện cell sky130_fd_sc_hd ở góc tt_025C_1v80. OpenSTA kiểm timing ở 50&nbsp;MHz trên ba góc tt, ss, ff, với clock lý tưởng (chưa có cây clock thật vì chưa đặt và đi dây). Không có latch.</p>
+<div class="tbl"><table>
+  <thead><tr><th></th><th>Bản tối giản</th><th>Bản đầy đủ</th></tr></thead>
+  <tbody>
+    <tr><td>Module</td><td class="num">6</td><td class="num">7</td></tr>
+    <tr><td>Dòng Verilog</td><td class="num">609</td><td class="num">khoảng 1&nbsp;000</td></tr>
+    <tr><td>Thanh ghi</td><td class="num">5</td><td class="num">11</td></tr>
+    <tr><td>Cell sky130</td><td class="num">1&nbsp;291</td><td class="num">2&nbsp;554</td></tr>
+    <tr><td>Flip-flop</td><td class="num">214</td><td class="num">590</td></tr>
+    <tr><td>Diện tích cell</td><td class="num">11&nbsp;592 µm²</td><td class="num">27&nbsp;705 µm²</td></tr>
+    <tr><td>Slack setup xấu nhất, 50 MHz</td><td class="num">+4,54 ns (góc ss)</td><td class="num">+3,72 ns (góc ss)</td></tr>
+    <tr><td>Slack hold xấu nhất</td><td class="num">+0,22 ns (góc ff)</td><td class="num">+0,22 ns (góc ff)</td></tr>
+    <tr><td>Kiểm chứng</td><td>16 bài, đạt trên RTL và netlist</td><td>18 bài trên RTL, 3 bài trên netlist</td></tr>
+  </tbody>
+</table></div>
+<p class="cap">Bảng 8. So sánh hai bản. Slack dương nghĩa là mạch chạy kịp ở 50&nbsp;MHz với khoảng dư đó.</p>
+<p>Phần lớn diện tích bớt được đến từ việc bỏ hai FIFO 16 byte: riêng chúng chiếm 39% diện tích bản đầy đủ. Bỏ hai FIFO cũng chính là lý do CPU phải phục vụ từng byte.</p>
+</section>
+
+<!-- 10 -->
+<section id="gioi-han">
+<h2><span class="n">10</span>Giới hạn và lý do nâng cấp lên bản đầy đủ</h2>
+<p>Bản tối giản giải được cả ba kiểu treo ở mục 2. Những gì nó không làm được nằm ở bảng dưới; mỗi dòng là một lý do cụ thể để dùng bản đầy đủ.</p>
+<div class="tbl"><table>
+  <thead><tr><th>Giới hạn</th><th>Khi nào thành vấn đề</th><th>Bản đầy đủ giải quyết bằng</th></tr></thead>
+  <tbody>
+    <tr><td>CPU phải ra lệnh cho từng byte. Giữa hai lệnh, lõi giữ SCL thấp để chờ CPU.</td><td>CPU bận ngắt khác hoặc bị treo giữa giao dịch: chính lõi trở thành thiết bị giữ bus. BQ76952 (khi bật timeout, ở 100&nbsp;kHz) tự reset giao diện nếu master giữ SCL thấp tổng cộng quá 10&nbsp;ms.</td><td>Một lệnh cho cả giao dịch (địa chỉ, số byte ghi, số byte đọc) và hai FIFO 16 byte. Lõi không bao giờ chờ CPU giữa giao dịch.</td></tr>
+    <tr><td>Không có ngắt.</td><td>CPU tốn thời gian hỏi vòng <code>BUSY</code> trong suốt giao dịch.</td><td>Ba nguồn ngắt: xong, lỗi, bus treo.</td></tr>
+    <tr><td>Chỉ phát hiện bus treo khi có lệnh START.</td><td>Bus treo lúc rảnh thì CPU chỉ biết khi giao dịch kế tiếp thất bại.</td><td>Khối giám sát báo treo cả khi lõi rảnh, kèm ngắt.</td></tr>
+    <tr><td>Chỉ gỡ bus khi CPU ra lệnh <code>RECOVER</code>.</td><td>Firmware phải tự viết vòng "lỗi, gỡ, thử lại".</td><td>Lệnh START tự gỡ khi gặp bus kẹt (bit <code>AUTO_REC</code>).</td></tr>
+    <tr><td>9 xung không gỡ được thì chỉ còn reset phần cứng.</td><td>Target treo hẳn bên trong, không phải chỉ đang gửi dở bit.</td><td>Gỡ mức 2: giữ SCL thấp 35&nbsp;ms để target có timeout kiểu SMBus tự reset giao diện. Với BQ76952, cách này chỉ có tác dụng khi timeout của nó được bật.</td></tr>
+    <tr><td>Fast-mode chỉ khoảng 320&nbsp;kHz.</td><td>Cần đúng 400&nbsp;kHz.</td><td>Ba tham số riêng cho SCL thấp, SCL cao và thời gian giữ dữ liệu.</td></tr>
+    <tr><td>Tần số pclk cố định lúc tổng hợp (<code>CLK_PER_US</code>).</td><td>Chip đổi tần số clock khi chạy.</td><td>Thanh ghi số chu kỳ mỗi µs, dùng được với pclk 10 đến 60&nbsp;MHz.</td></tr>
+    <tr><td>Lệnh sai bị bỏ qua mà không báo; phần cứng không kiểm giá trị cấu hình.</td><td>Lỗi phần mềm khó tìm, ví dụ ghi <code>TOUT</code> = 0.</td><td>Truy cập sai trả <code>PSLVERR</code>, giá trị cấu hình vô lý bị từ chối.</td></tr>
+  </tbody>
+</table></div>
+<p class="cap">Bảng 9. Giới hạn của bản tối giản.</p>
+<div class="note"><strong>Chiều ngược lại.</strong> Bản đầy đủ giả thiết chỉ có một master trên bus nên không có phân xử. Nếu bo cần nhiều master, phần phân xử và đồng bộ clock của bản tối giản (mục 7.5) phải được đưa sang.</div>
+</section>
+
+<!-- 11 -->
+<section id="ket-luan">
+<h2><span class="n">11</span>Kết luận</h2>
+<p>Bỏ đi mọi thứ không bắt buộc, lõi vẫn giải được bài toán: không lệnh nào chờ vô hạn, SDA kẹt được gỡ bằng tối đa 9 xung theo đúng cách chuẩn I2C khuyên, SCL kẹt được phát hiện và báo lỗi, và lõi chịu được master khác trên cùng bus. Cái giá phải trả nằm ở phía phần mềm: CPU phải phục vụ từng byte, tự hỏi vòng, và tự quyết định khi nào gỡ bus. Bản tối giản phù hợp làm nền để giải thích thiết kế; bản đầy đủ là bước nâng cấp khi những giới hạn ở mục 10 trở thành vấn đề thật.</p>
+<h3>Chạy lại</h3>
+<pre>./sim/run.sh       # mô phỏng RTL, 16 bài
+./synth/run.sh     # tổng hợp Yosys
+./synth/sta.sh     # STA ba góc
+./synth/gls.sh     # 16 bài trên netlist</pre>
+</section>
+</main>
+</div>

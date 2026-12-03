@@ -1,0 +1,15 @@
+# Yosys synthesis of the minimal core: i2c_master_top -> sky130_fd_sc_hd (tt_025C_1v80)
+read_liberty -lib @LIB@
+read_verilog -sv ../rtl/i2c_in_filt.v ../rtl/i2c_bus_mon.v ../rtl/i2c_bit_engine.v ../rtl/i2c_byte_ctrl.v ../rtl/i2c_apb_regs.v ../rtl/i2c_master_top.v
+synth -top i2c_master_top
+tee -o reports/stat_hier.rpt stat
+flatten
+synth -top i2c_master_top -flatten
+dfflibmap -liberty @LIB@ -dont_use sky130_fd_sc_hd__lpflow_*
+abc -D 20000 -liberty @LIB@ -dont_use sky130_fd_sc_hd__lpflow_*
+setundef -zero
+hilomap -hicell sky130_fd_sc_hd__conb_1 HI -locell sky130_fd_sc_hd__conb_1 LO
+opt_clean -purge
+check -assert
+tee -o reports/stat.rpt stat -liberty @LIB@
+write_verilog -noattr -noexpr netlist/i2c_master_top.syn.v
