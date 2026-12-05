@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo lint RTL i2c_min (Verilator trên EDA Playground)</title>
+<style>
+:root{
+  color-scheme: light;
+  --paper:#FBFCFC; --ink:#18222D; --ink2:#3A4754; --muted:#67737F; --rule:#D3DAE0; --faint:#EEF2F5;
+  --accent:#1D5296; --accent-soft:#E7EEF7; --warn:#A0561A; --warn-soft:#F6EBDF; --ok:#1E6B45; --ok-soft:#E3F1E9;
+  --sans:"Be Vietnam Pro", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box}
+body{background:var(--paper); color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.7;
+  margin:0; padding:0 20px 64px; -webkit-font-smoothing:antialiased}
+main{max-width:860px; margin:0 auto}
+header{padding-top:40px; padding-bottom:8px; border-bottom:1.5px solid var(--ink); margin-bottom:28px}
+.kicker{font-size:12px; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); font-weight:600; margin:0 0 10px}
+h1{font-size:clamp(26px,4vw,34px); line-height:1.25; margin:0 0 10px; letter-spacing:-.01em}
+.meta{font-size:13.5px; color:var(--muted); margin:0 0 14px}
+h2{font-size:21px; margin:40px 0 10px; padding-top:8px; border-top:1px solid var(--rule)}
+h2 .n{color:var(--muted); font-variant-numeric:tabular-nums; margin-right:.4em}
+p, li{color:var(--ink2); max-width:72ch}
+code{font-family:var(--mono); font-size:.9em; background:var(--faint); padding:1px 5px; border-radius:4px}
+pre{font-family:var(--mono); font-size:13px; line-height:1.55; background:#F3F5F7; border:1px solid var(--rule);
+  border-radius:6px; padding:12px 14px; overflow:auto; white-space:pre}
+table{border-collapse:collapse; width:100%; font-size:14.5px; margin:10px 0}
+th, td{border:1px solid var(--rule); padding:7px 10px; text-align:left; vertical-align:top}
+th{background:var(--faint); font-weight:600}
+td.num{font-variant-numeric:tabular-nums; text-align:right}
+.verdict{display:flex; gap:14px; align-items:flex-start; background:var(--ok-soft); border-left:4px solid var(--ok);
+  padding:14px 16px; border-radius:4px; margin:18px 0}
+.verdict b{color:var(--ok)}
+.note{background:var(--warn-soft); border-left:4px solid var(--warn); padding:12px 16px; border-radius:4px; margin:16px 0}
+figure{margin:18px 0 26px}
+figure img{width:100%; border:1px solid var(--rule); border-radius:6px; display:block}
+figcaption{font-size:13.5px; color:var(--muted); margin-top:6px}
+.w{color:var(--warn); font-weight:600}
+.g{color:var(--ok); font-weight:600}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <p class="kicker">i2c_min · RTL v0.3 · Kiểm tra lint</p>
+  <h1>Báo cáo lint RTL bằng Verilator trên EDA Playground</h1>
+  <p class="meta">Ngày chạy: 03/12/2026 · Công cụ: Verilator v5.044 (EDA Playground), đối chiếu Verilator 5.053 (máy local) · Phạm vi: 6 file trong <code>rtl/</code></p>
+</header>
+
+<div class="verdict">
+  <div><b>Kết luận: RTL sạch lint.</b> Với <code>-Wall</code> (bật mọi nhóm cảnh báo, kể cả style), Verilator chỉ báo một cảnh báo <code>DECLFILENAME</code>. Cảnh báo này sinh ra vì trên web phải gộp 6 module vào chung một file, không phải lỗi thiết kế. Khi tắt riêng cảnh báo đó, kết quả là <b>0 cảnh báo, 0 lỗi</b>. Chạy local với mỗi module một file riêng như trong repo cũng cho 0 cảnh báo.</div>
+</div>
+
+<h2><span class="n">1</span>Mục tiêu</h2>
+<p>Kiểm tra tĩnh (lint) mã RTL của lõi I2C master tối giản trước khi tổng hợp. Lint bắt các lỗi mà mô phỏng dễ bỏ sót: lệch độ rộng bit, latch ngoài ý muốn, tín hiệu khai báo mà không dùng hoặc không được gán, gán blocking/non-blocking lẫn lộn, nhiều driver cho một tín hiệu.</p>
+
+<h2><span class="n">2</span>Đối tượng kiểm tra</h2>
+<table>
+  <tr><th>File</th><th>Module</th><th>Vai trò</th><th class="num">Dòng</th></tr>
+  <tr><td><code>rtl/i2c_in_filt.v</code></td><td>i2c_in_filt</td><td>Đồng bộ + lọc nhiễu SCL/SDA</td><td class="num">37</td></tr>
+  <tr><td><code>rtl/i2c_bus_mon.v</code></td><td>i2c_bus_mon</td><td>Theo dõi bus: busy, bus_free, stuck</td><td class="num">69</td></tr>
+  <tr><td><code>rtl/i2c_bit_engine.v</code></td><td>i2c_bit_engine</td><td>Tạo START/STOP/bit trên SCL/SDA</td><td class="num">185</td></tr>
+  <tr><td><code>rtl/i2c_byte_ctrl.v</code></td><td>i2c_byte_ctrl</td><td>Điều khiển byte, ACK/NACK, arbitration</td><td class="num">206</td></tr>
+  <tr><td><code>rtl/i2c_apb_regs.v</code></td><td>i2c_apb_regs</td><td>Thanh ghi APB</td><td class="num">127</td></tr>
+  <tr><td><code>rtl/i2c_master_top.v</code></td><td>i2c_master_top</td><td>Top-level</td><td class="num">90</td></tr>
+  <tr><th colspan="3">Tổng</th><th class="num">714</th></tr>
+</table>
+<p>Testbench (<code>tb/</code>) không thuộc phạm vi lint lần này.</p>
+
+<h2><span class="n">3</span>Cách thực hiện</h2>
+<ol>
+  <li>Gộp 6 file RTL thành một file <code>design.sv</code> (mỗi file có dòng chú thích đầu ghi tên gốc) và dán vào khung <i>design.sv</i> của EDA Playground. Khung <i>testbench.sv</i> để nguyên vì chỉ lint thiết kế.</li>
+  <li>Đăng nhập, chọn <b>Tools &amp; Simulators → Verilator v5.044</b>, <b>Other Libraries → None</b>.</li>
+  <li>Đặt <b>Compile Options</b> và bấm <b>Run</b>:
+    <ul>
+      <li>Lần 1: <code>--lint-only -Wall --top-module i2c_master_top</code></li>
+      <li>Lần 2: <code>--lint-only -Wall -Wno-DECLFILENAME --top-module i2c_master_top</code></li>
+    </ul>
+  </li>
+</ol>
+<figure>
+  <img src="edap_setup_code.png" alt="EDA Playground với mã RTL đã dán vào khung design.sv, dòng 693 đến 728 là phần cuối module i2c_master_top">
+  <figcaption>Hình 1. Mã RTL đã dán vào EDA Playground (728 dòng, kết thúc bằng <code>endmodule</code> của <code>i2c_master_top</code>).</figcaption>
+</figure>
+<p>EDA Playground luôn tự thêm <code>--prefix Vsim --binary</code> vào trước các option của người dùng và nối thêm <code>&amp;&amp; obj_dir/Vsim</code> vào sau, như thấy ở dòng lệnh đầu tiên của log.</p>
+
+<h2><span class="n">4</span>Kết quả lần 1: một cảnh báo DECLFILENAME</h2>
+<pre>%Warning-DECLFILENAME: design.sv:8:8: Filename 'design' does not match MODULE name: 'i2c_in_filt'
+%Error: Exiting due to 1 warning(s)</pre>
+<figure>
+  <img src="edap_run1_declfilename.png" alt="Log EDA Playground lần chạy 1: một cảnh báo DECLFILENAME, exit code 1">
+  <figcaption>Hình 2. Lần chạy 1: Verilator chỉ báo đúng 1 cảnh báo, sau đó thoát với exit code 1.</figcaption>
+</figure>
+<div class="note"><b>Phân tích.</b> <code>DECLFILENAME</code> là cảnh báo style: Verilator muốn tên file trùng tên module, ví dụ <code>i2c_in_filt.v</code> chứa <code>module i2c_in_filt</code>. Trên EDA Playground cả 6 module phải nằm chung file <code>design.sv</code> nên điều kiện này không thể thỏa mãn. Trong repo, mỗi module đã nằm trong file trùng tên, nên cảnh báo này <b>không áp dụng cho mã nguồn thật</b> (xem mục 6). Ngoài nó ra, log không có cảnh báo nào về width, latch, unused, undriven hay multidriven.</div>
+
+<h2><span class="n">5</span>Kết quả lần 2: sạch hoàn toàn</h2>
+<p>Tắt riêng cảnh báo <code>DECLFILENAME</code> bằng <code>-Wno-DECLFILENAME</code>, các nhóm cảnh báo khác vẫn bật theo <code>-Wall</code>:</p>
+<pre>[2026-12-03 13:36:45 UTC] verilator --prefix Vsim --binary --build-jobs 0 '--lint-only' '-Wall'
+    '-Wno-DECLFILENAME' '--top-module' 'i2c_master_top' design.sv testbench.sv  &amp;&amp; obj_dir/Vsim
+...
+- V e r i l a t i o n   R e p o r t: Verilator 5.044 2026-01-01 rev v5.044
+- Verilator: Built from 0.086 MB sources in 7 modules, into 0.109 MB in 6 C++ files needing 0.000 MB
+- S i m u l a t i o n   R e p o r t: Verilator 5.044 2026-01-01
+- Verilator: end at 0s; walltime 0.000 s; speed 0.000 s/s
+Done</pre>
+<figure>
+  <img src="edap_run2_clean.png" alt="Log EDA Playground lần chạy 2: không có cảnh báo, biên dịch C++ thành công, Done">
+  <figcaption>Hình 3. Lần chạy 2: không có dòng <code>%Warning</code> hay <code>%Error</code> nào; log kết thúc bằng <code>Done</code>.</figcaption>
+</figure>
+<p>Vì EDA Playground tự thêm <code>--binary</code>, lần chạy này còn đi thêm một bước: Verilator dịch toàn bộ thiết kế sang C++, g++ biên dịch thành công, rồi chạy <code>obj_dir/Vsim</code>. Chương trình dừng ngay ở 0 s vì không có testbench nào tạo xung clock hay kích thích. Đây <b>không phải</b> một lần mô phỏng chức năng. Nó chỉ xác nhận thêm rằng thiết kế elaborate được hoàn chỉnh từ top <code>i2c_master_top</code>.</p>
+
+<h2><span class="n">6</span>Đối chiếu local (mỗi module một file)</h2>
+<pre>$ verilator --lint-only -Wall --top-module i2c_master_top rtl/*.v
+- V e r i l a t i o n   R e p o r t: Verilator 5.053 devel rev v5.052-362-ge9f8cb2d9 (mod)
+(exit 0, không có %Warning)</pre>
+<p>Chạy trên 6 file gốc với đúng <code>-Wall</code>, không cần tắt cảnh báo nào, kết quả là 0 cảnh báo. Điều này khẳng định cảnh báo ở lần 1 chỉ do cách gộp file trên web.</p>
+
+<h2><span class="n">7</span>Kiểm chứng đối chứng: lint có thật sự bắt lỗi?</h2>
+<p>0 cảnh báo chỉ có ý nghĩa nếu lint thật sự hoạt động. Để kiểm chứng, một module nhỏ được viết cố tình sai hai chỗ rồi lint với cùng các option:</p>
+<pre>module neg_ctrl (input wire clk, input wire [7:0] a, output reg [3:0] y, output reg q);
+    always @(posedge clk) y &lt;= a;     // lỗi 1: gán 8 bit vào thanh ghi 4 bit
+    always @(*) if (a[0]) q = 1'b1;   // lỗi 2: thiếu else -&gt; sinh latch
+endmodule</pre>
+<table>
+  <tr><th>Cảnh báo Verilator</th><th>Ý nghĩa</th></tr>
+  <tr><td class="w">WIDTHTRUNC</td><td>Vế phải 8 bit bị cắt còn 4 bit khi gán cho <code>y</code></td></tr>
+  <tr><td class="w">UNUSEDSIGNAL</td><td>Các bit <code>a[7:4]</code> không được dùng (hệ quả của lỗi 1)</td></tr>
+  <tr><td class="w">LATCH</td><td>Sinh latch cho <code>q</code>: không phải mọi nhánh của khối tổ hợp đều gán giá trị</td></tr>
+</table>
+<p>Verilator bắt cả hai lỗi (3 cảnh báo, exit khác 0). Vậy kết quả 0 cảnh báo của RTL là đáng tin.</p>
+
+<h2><span class="n">8</span>Chỗ tắt cảnh báo có chủ ý trong mã</h2>
+<table>
+  <tr><th>Vị trí</th><th>Cảnh báo bị tắt</th><th>Lý do</th></tr>
+  <tr><td><code>rtl/i2c_apb_regs.v:29–32</code></td><td>UNUSEDSIGNAL cho <code>paddr[7:0]</code>, <code>pwdata[31:0]</code></td><td>Giao diện APB rộng theo chuẩn, nhưng bộ giải mã chỉ dùng <code>paddr[5:2]</code> và một phần <code>pwdata</code>. Phần bit thừa là có chủ đích.</td></tr>
+</table>
+<p>Đây là chỗ tắt cảnh báo duy nhất trong <code>rtl/</code>. Nó chỉ bao quanh hai cổng vào, không che các tín hiệu khác.</p>
+
+<h2><span class="n">9</span>Tổng kết</h2>
+<table>
+  <tr><th>Lần chạy</th><th>Môi trường</th><th>Option chính</th><th>Kết quả</th></tr>
+  <tr><td>1</td><td>EDA Playground, Verilator 5.044</td><td><code>--lint-only -Wall</code></td><td class="w">1 cảnh báo DECLFILENAME (do gộp file)</td></tr>
+  <tr><td>2</td><td>EDA Playground, Verilator 5.044</td><td><code>-Wall -Wno-DECLFILENAME</code></td><td class="g">0 cảnh báo, 0 lỗi</td></tr>
+  <tr><td>3</td><td>Local, Verilator 5.053, 6 file riêng</td><td><code>--lint-only -Wall</code></td><td class="g">0 cảnh báo, 0 lỗi</td></tr>
+  <tr><td>Đối chứng</td><td>Local, module cố tình sai</td><td><code>--lint-only -Wall</code></td><td class="w">3 cảnh báo (đúng như mong đợi)</td></tr>
+</table>
+<p><b>Giới hạn:</b> lint chỉ kiểm tra tĩnh. Nó không chứng minh lõi chạy đúng giao thức I2C; phần đó do mô phỏng (<code>sim/run.sh</code>) và gate-level simulation (<code>synth/gls.sh</code>) đảm nhiệm. Testbench chưa được lint.</p>
+
+</main>
+</body>
+</html>

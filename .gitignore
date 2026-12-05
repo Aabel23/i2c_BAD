@@ -1,3 +1,5 @@
 # simulator build output
 *.vvp
 __pycache__/
+tb/build/
+tb/formal/i2c_min/

@@ -5,8 +5,10 @@
 //   RSTART : release SDA, release SCL, wait DIV (tSU;STA), SDA low ...
 //   BIT    : drive/release SDA, clock one bit, sample SDA while SCL is high
 //   STOP   : SCL low, SDA low, release SCL, wait DIV (tSU;STO), release SDA,
-//            wait DIV (tBUF), sampling SDA half way. Bus recovery repeats this
-//            primitive: each pulse is a STOP attempt.
+//            wait DIV (tBUF). The STOP counts as sent if SDA is seen high at any
+//            time in tBUF, so neither a slow rise nor another master's START
+//            right after it matters. Bus recovery repeats this primitive: each
+//            pulse is a STOP attempt.
 // START, RSTART and BIT end with SCL held low and the data hold elapsed, so the
 // next primitive may change SDA at once. The high time is counted only once SCL
 // is seen high (clock stretching); each wait for SCL high is bounded by TIMEOUT
@@ -28,7 +30,7 @@ module i2c_bit_engine #(
     input  wire          wbit,       // BIT: 0 = pull SDA low, 1 = release
     input  wire          chk,        // BIT: report E_ARB if a released 1 reads 0
     output reg           done,       // 1-cycle pulse
-    output reg           rbit,       // BIT: SDA while SCL high; STOP: SDA DIV/2 after release
+    output reg           rbit,       // BIT: SDA while SCL high; STOP: SDA rose during tBUF
     output reg  [1:0]    err,        // valid with done
     input  wire          scl,        // filtered levels
     input  wire          sda,
@@ -165,16 +167,17 @@ module i2c_bit_engine #(
             S_SUSTO:
                 if (cnt >= div) begin
                     sda_oe <= 1'b0;
+                    rbit   <= 1'b0;
                     cnt    <= {DW{1'b0}};
                     state  <= S_BUF;
                 end else cnt <= cnt + 1'b1;
 
-            S_BUF:                             // sample SDA half way: another master may
-                if (cnt >= div) begin          // START once its own bus-free time is over
+            S_BUF:                             // SDA seen high at any time: the STOP
+                if (cnt >= div) begin          // happened, whatever the rise time
                     done  <= 1'b1;
                     state <= S_IDLE;
                 end else begin
-                    if (cnt == thd) rbit <= sda;
+                    if (sda) rbit <= 1'b1;
                     cnt <= cnt + 1'b1;
                 end
 

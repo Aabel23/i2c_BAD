@@ -1,6 +1,7 @@
 // Self-checking testbench for the minimal core: TC-01..TC-18 of the draft spec,
-// plus TC-19 (a master waits for another master's STOP) and TC-20 (the CPU goes
-// quiet while the core holds the bus).
+// plus TC-19 (a master waits for another master's STOP), TC-20 (the CPU goes
+// quiet while the core holds the bus), TC-21 (commands and register corners not
+// used elsewhere) and TC-22 (arbitration lost at a repeated START and at a STOP).
 // Uses only the ports (APB + bus), so it runs on the RTL and on the netlist.
 // Two masters (dut0, dut1) and one target share the bus; dut1 is enabled only
 // for the multi-master tests. The protocol checker watches the bus wires
@@ -68,7 +69,8 @@ module tb_i2c_min;
     reg [31:0] st, st0, st1, r;
     reg [15:0] v;
     reg        m1_drove = 1'b0;
-    realtime   t0, t_m0_stop, t_m1, tp_last = 0, tp_min = 1e9;
+    realtime   t0, t_m0_stop, t_m1, tp0, tp_last = 0, tp_min = 1e9;
+    integer    ncyc;
 
     always @(negedge scl) begin
         nscl = nscl + 1;
@@ -142,7 +144,7 @@ module tb_i2c_min;
 
     // ---- tests ---------------------------------------------------------------
     initial begin
-        $display("tb_i2c_min: minimal I2C master, TC-01..TC-20");
+        $display("tb_i2c_min: minimal I2C master, TC-01..TC-22");
         reset_all;
 
         begin_test("TC-01 reset values, VERSION, bus released");
@@ -464,6 +466,98 @@ module tb_i2c_min;
         write_regs(8'h2A, 8'h3C, 8'h00, 1'b0);
         check(tgt.mem[8'h2A] == 8'h3C, "next transfer works");
         m0.setup(SM, T20MS, 1'b1, 1'b0);
+        end_test;
+
+        begin_test("TC-21 one-command ping, RD + NACK without STOP, PRESCALE below 4, W1C racing an event");
+        // address-only write in a single command: the usual presence check
+        m0.run(STA | WR | STO, {SADDR, 1'b0}, f, st);
+        ok_done(f, "STA+WR+STO to the target: DONE with ACK");
+        check(released0 && !st[S_BBUSY], "bus released, BUS_BUSY = 0");
+        // last byte NACKed but the bus kept; the STOP comes as its own command
+        tgt.mem[8'h44] = 8'h9C;
+        m0.run(STA | WR, {SADDR, 1'b0}, f, st); ok_done(f, "address");
+        m0.run(WR, 8'h44, f, st);                ok_done(f, "pointer");
+        m0.run(STA | WR, {SADDR, 1'b1}, f, st); ok_done(f, "address after Sr");
+        m0.run(RD | NACK, 8'd0, f, st);          ok_done(f, "RD + NACK: DONE");
+        check(m0_scl_oe, "bus kept: SCL held low");
+        m0.rd(RXD, r);                           check(r[7:0] == 8'h9C, "byte read");
+        m0.run(STO, 8'd0, f, st);                ok_done(f, "STO");
+        check(released0, "bus released");
+        // PRESCALE below 4 acts as 4 (tick = 5 pclk cycles). Those clocks are above
+        // Fast-mode, so the protocol checker is off; the bus keeps its 300 ns rise
+        chk.enable = 1'b0;
+        m0.wr(PRESC, 32'd0);
+        m0.rd(PRESC, r);                         check(r == 32'd0, "PRESCALE reads back 0");
+        tp_min = 1e9;
+        m0.run(STA | WR, {SADDR, 1'b0}, f, st); ok_done(f, "PRESCALE 0: address DONE with ACK");
+        tp0 = tp_min;
+        m0.wr(PRESC, 32'd4);
+        tp_min = 1e9;
+        m0.run(WR, 8'h44, f, st);                ok_done(f, "PRESCALE 4: byte DONE with ACK");
+        $display("  fastest SCL period: PRESCALE 0 %0.0f ns, PRESCALE 4 %0.0f ns", tp0, tp_min);
+        check(tp0 == tp_min, "PRESCALE 0 gives the PRESCALE 4 clock");
+        // the STOP counts as sent if SDA is seen high within tBUF = DIV. PRESCALE 12
+        // (about 1 MHz) gives 520 ns, enough for the 300 ns rise plus 5 cycles of
+        // synchronizer and filter; a single sample one tick (260 ns) after the release
+        // would still see SDA low and report ARB_LOST
+        m0.wr(PRESC, 32'd12);
+        m0.run(STO, 8'd0, f, st);                ok_done(f, "PRESCALE 12: STOP seen, DONE");
+        if (f != 8'h01) $display("  FLAGS = %h", f);
+        check(released0, "bus released");
+        m0.wr(PRESC, {16'd0, SM});
+        #20000;
+        chk.enable = 1'b1;
+        // a W1C write in the very cycle a new event arrives: the event wins. The first
+        // run counts the cycles from the CMD write to the DONE flag, the identical
+        // second run puts the access phase of the W1C write on that cycle
+        m0.wr(INTEN, 32'h01);
+        m0.wr(FLAGS, 32'hFF);
+        m0.wr(TXD, {24'd0, SADDR, 1'b0});
+        m0.wr(CMD, {26'd0, STA | WR | STO});
+        ncyc = 0;
+        fork : count_cyc
+            forever begin @(posedge pclk); ncyc = ncyc + 1; end
+            begin @(posedge irq0); disable count_cyc; end
+        join
+        m0.wr(FLAGS, 32'hFF);
+        #20000;
+        m0.wr(TXD, {24'd0, SADDR, 1'b0});
+        m0.wr(CMD, {26'd0, STA | WR | STO});
+        repeat (ncyc - 3) @(posedge pclk);
+        m0.wr(FLAGS, 32'h01);
+        m0.rd(FLAGS, r);  check(r[7:0] == 8'h01, "DONE kept: the new event wins over W1C");
+        check(irq0, "irq stays high");
+        m0.wr(FLAGS, 32'hFF);
+        m0.wr(INTEN, 32'h00);
+        #20000;
+        end_test;
+
+        begin_test("TC-22 arbitration lost at a repeated START and at a STOP");
+        // same speed, same address, started together: both masters win the address.
+        // Then dut0 sends a 0 bit while dut1 tries a repeated START and finds SDA low
+        m1.setup(SM, T20MS, 1'b1, 1'b0);
+        #100000;
+        fork
+            m0.run(STA | WR, {SADDR, 1'b0}, f0, st0);
+            m1.run(STA | WR, {SADDR, 1'b0}, f1, st1);
+        join
+        check(f0 == 8'h01 && f1 == 8'h01, "same address in lockstep: both DONE with ACK");
+        fork
+            m0.run(WR | STO, 8'h46, f0, st0);
+            m1.run(STA | WR, {SADDR, 1'b1}, f1, st1);
+        join
+        check(f1 == 8'h04, "dut1: ARB_LOST at its repeated START");
+        check(f0 == 8'h01, "dut0: DONE, byte and STOP sent");
+        check(!m1_scl_oe && !m1_sda_oe, "dut1 released the bus");
+        m1.wr(CTRL, 32'd0);
+        // another device pulls SDA low while dut0 sends its STOP: SDA never rises
+        m0.run(STA | WR, {SADDR, 1'b0}, f, st); ok_done(f, "address, bus kept");
+        tb_sda_low = 1'b1;                  // SCL is low: no START on the bus
+        m0.run(STO, 8'd0, f, st);
+        check(f == 8'h04 && released0, "STOP: SDA stayed low, ARB_LOST, bus released");
+        tb_sda_low = 1'b0;                  // SDA rises while SCL is high: the late STOP
+        #20000;
+        m0.rd(STAT, st);  check(!st[S_BBUSY], "BUS_BUSY = 0 after the late STOP");
         end_test;
 
         begin_test("TC-18 end-of-command contract over every command above");

@@ -1,4 +1,4 @@
-tb_i2c_min: minimal I2C master, TC-01..TC-20
+tb_i2c_min: minimal I2C master, TC-01..TC-22
 TC-01 reset values, VERSION, bus released
   PASS
 TC-02 write one byte and several bytes
@@ -43,10 +43,15 @@ TC-19 bus busy: dut1 waits for the STOP of a slower dut0
 TC-20 CPU goes quiet mid-transfer: STOP after TIMEOUT, TIMEOUT flag
   irq after 1015 us
   PASS
+TC-21 one-command ping, RD + NACK without STOP, PRESCALE below 4, W1C racing an event
+  fastest SCL period: PRESCALE 0 940 ns, PRESCALE 4 940 ns
+  PASS
+TC-22 arbitration lost at a repeated START and at a STOP
+  PASS
 TC-18 end-of-command contract over every command above
-  111 commands checked
+  126 commands checked
   PASS
 ----------------------------------------------------------------
 protocol checker violations: 0, hung commands: 0
-ALL 20 TESTS PASS
-../tb/tb_i2c_min.v:481: $finish called at 20746970000 (1ps)
+ALL 22 TESTS PASS
+../tb/tb_i2c_min.v:575: $finish called at 22073810000 (1ps)

@@ -1,0 +1,77 @@
+SBY 12:35:09 [../build/formal_cover] Removing directory '/home/abel/project/ic_design/i2c_min/tb/build/formal_cover'.
+SBY 12:35:09 [../build/formal_cover] Copy '/home/abel/project/ic_design/i2c_min/tb/formal/../../rtl/i2c_in_filt.v' to '/home/abel/project/ic_design/i2c_min/tb/formal/../build/formal_cover/src/i2c_in_filt.v'.
+SBY 12:35:09 [../build/formal_cover] Copy '/home/abel/project/ic_design/i2c_min/tb/formal/../../rtl/i2c_bus_mon.v' to '/home/abel/project/ic_design/i2c_min/tb/formal/../build/formal_cover/src/i2c_bus_mon.v'.
+SBY 12:35:09 [../build/formal_cover] Copy '/home/abel/project/ic_design/i2c_min/tb/formal/../../rtl/i2c_bit_engine.v' to '/home/abel/project/ic_design/i2c_min/tb/formal/../build/formal_cover/src/i2c_bit_engine.v'.
+SBY 12:35:09 [../build/formal_cover] Copy '/home/abel/project/ic_design/i2c_min/tb/formal/../../rtl/i2c_byte_ctrl.v' to '/home/abel/project/ic_design/i2c_min/tb/formal/../build/formal_cover/src/i2c_byte_ctrl.v'.
+SBY 12:35:09 [../build/formal_cover] Copy '/home/abel/project/ic_design/i2c_min/tb/formal/../../rtl/i2c_apb_regs.v' to '/home/abel/project/ic_design/i2c_min/tb/formal/../build/formal_cover/src/i2c_apb_regs.v'.
+SBY 12:35:09 [../build/formal_cover] Copy '/home/abel/project/ic_design/i2c_min/tb/formal/../../rtl/i2c_master_top.v' to '/home/abel/project/ic_design/i2c_min/tb/formal/../build/formal_cover/src/i2c_master_top.v'.
+SBY 12:35:09 [../build/formal_cover] engine_0: smtbmc yices
+SBY 12:35:09 [../build/formal_cover] base: starting process "cd ../build/formal_cover/src; yosys -ql ../model/design.log ../model/design.ys"
+SBY 12:35:09 [../build/formal_cover] base: finished (returncode=0)
+SBY 12:35:09 [../build/formal_cover] prep: starting process "cd ../build/formal_cover/model; yosys -ql design_prep.log design_prep.ys"
+SBY 12:35:09 [../build/formal_cover] prep: finished (returncode=0)
+SBY 12:35:09 [../build/formal_cover] smt2: starting process "cd ../build/formal_cover/model; yosys -ql design_smt2.log design_smt2.ys"
+SBY 12:35:09 [../build/formal_cover] smt2: finished (returncode=0)
+SBY 12:35:09 [../build/formal_cover] engine_0: starting process "cd ../build/formal_cover; yosys-smtbmc -s yices --presat --unroll -c --noprogress -t 40  --append 0 --dump-vcd engine_0/trace%.vcd --dump-yw engine_0/trace%.yw --dump-vlogtb engine_0/trace%_tb.v --dump-smtc engine_0/trace%.smtc model/design_smt2.smt2"
+SBY 12:35:09 [../build/formal_cover] engine_0: ##   0:00:00  Solver: yices
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Checking cover reachability in step 0..
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Checking cover reachability in step 1..
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Checking cover reachability in step 2..
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Checking cover reachability in step 3..
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Checking cover reachability in step 4..
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Checking cover reachability in step 5..
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Checking cover reachability in step 6..
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Reached cover statement in step 6 at i2c_master_top: i2c_master_top.v:129.9-129.24 (_witness_.check_cover_i2c_master_top_v_129_135)
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace0.vcd
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace0_tb.v
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace0.smtc
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace0.yw
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Checking cover reachability in step 6..
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Reached cover statement in step 6 at i2c_master_top: i2c_master_top.v:130.9-130.25 (_witness_.check_cover_i2c_master_top_v_130_136)
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace1.vcd
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace1_tb.v
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace1.smtc
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace1.yw
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Checking cover reachability in step 6..
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Checking cover reachability in step 7..
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Checking cover reachability in step 8..
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Checking cover reachability in step 9..
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Checking cover reachability in step 10..
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Checking cover reachability in step 11..
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Checking cover reachability in step 12..
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Checking cover reachability in step 13..
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Checking cover reachability in step 14..
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Checking cover reachability in step 15..
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Checking cover reachability in step 16..
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Checking cover reachability in step 17..
+SBY 12:35:10 [../build/formal_cover] engine_0: ##   0:00:00  Checking cover reachability in step 18..
+SBY 12:35:11 [../build/formal_cover] engine_0: ##   0:00:01  Reached cover statement in step 18 at i2c_master_top: i2c_master_top.v:131.9-131.25 (_witness_.check_cover_i2c_master_top_v_131_137)
+SBY 12:35:11 [../build/formal_cover] engine_0: ##   0:00:01  Writing trace to VCD file: engine_0/trace2.vcd
+SBY 12:35:11 [../build/formal_cover] engine_0: ##   0:00:01  Writing trace to Verilog testbench: engine_0/trace2_tb.v
+SBY 12:35:11 [../build/formal_cover] engine_0: ##   0:00:01  Writing trace to constraints file: engine_0/trace2.smtc
+SBY 12:35:11 [../build/formal_cover] engine_0: ##   0:00:01  Writing trace to Yosys witness file: engine_0/trace2.yw
+SBY 12:35:11 [../build/formal_cover] engine_0: ##   0:00:01  Checking cover reachability in step 18..
+SBY 12:35:11 [../build/formal_cover] engine_0: ##   0:00:01  Checking cover reachability in step 19..
+SBY 12:35:11 [../build/formal_cover] engine_0: ##   0:00:01  Checking cover reachability in step 20..
+SBY 12:35:11 [../build/formal_cover] engine_0: ##   0:00:01  Checking cover reachability in step 21..
+SBY 12:35:12 [../build/formal_cover] engine_0: ##   0:00:02  Checking cover reachability in step 22..
+SBY 12:35:12 [../build/formal_cover] engine_0: ##   0:00:02  Reached cover statement in step 22 at i2c_master_top: i2c_master_top.v:128.9-128.23 (_witness_.check_cover_i2c_master_top_v_128_134)
+SBY 12:35:12 [../build/formal_cover] engine_0: ##   0:00:02  Writing trace to VCD file: engine_0/trace3.vcd
+SBY 12:35:12 [../build/formal_cover] engine_0: ##   0:00:02  Writing trace to Verilog testbench: engine_0/trace3_tb.v
+SBY 12:35:12 [../build/formal_cover] engine_0: ##   0:00:02  Writing trace to constraints file: engine_0/trace3.smtc
+SBY 12:35:12 [../build/formal_cover] engine_0: ##   0:00:02  Writing trace to Yosys witness file: engine_0/trace3.yw
+SBY 12:35:12 [../build/formal_cover] engine_0: ##   0:00:02  Status: passed
+SBY 12:35:12 [../build/formal_cover] engine_0: finished (returncode=0)
+SBY 12:35:12 [../build/formal_cover] engine_0: Status returned by engine: pass
+SBY 12:35:12 [../build/formal_cover] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:03 (3)
+SBY 12:35:12 [../build/formal_cover] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:03 (3)
+SBY 12:35:12 [../build/formal_cover] summary: engine_0 (smtbmc yices) returned pass
+SBY 12:35:12 [../build/formal_cover] summary: cover trace: ../build/formal_cover/engine_0/trace0.vcd
+SBY 12:35:12 [../build/formal_cover] summary:   reached cover statement i2c_master_top._witness_.check_cover_i2c_master_top_v_129_135 at i2c_master_top.v:129.9-129.24 step 6
+SBY 12:35:12 [../build/formal_cover] summary: cover trace: ../build/formal_cover/engine_0/trace1.vcd
+SBY 12:35:12 [../build/formal_cover] summary:   reached cover statement i2c_master_top._witness_.check_cover_i2c_master_top_v_130_136 at i2c_master_top.v:130.9-130.25 step 6
+SBY 12:35:12 [../build/formal_cover] summary: cover trace: ../build/formal_cover/engine_0/trace2.vcd
+SBY 12:35:12 [../build/formal_cover] summary:   reached cover statement i2c_master_top._witness_.check_cover_i2c_master_top_v_131_137 at i2c_master_top.v:131.9-131.25 step 18
+SBY 12:35:12 [../build/formal_cover] summary: cover trace: ../build/formal_cover/engine_0/trace3.vcd
+SBY 12:35:12 [../build/formal_cover] summary:   reached cover statement i2c_master_top._witness_.check_cover_i2c_master_top_v_128_134 at i2c_master_top.v:128.9-128.23 step 22
+SBY 12:35:12 [../build/formal_cover] DONE (PASS, rc=0)

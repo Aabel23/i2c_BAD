@@ -1,0 +1,30 @@
+# Formal check of i2c_master_top: properties F1..F5 at the end of rtl/i2c_master_top.v.
+#   prove : abc pdr proves them for every input sequence (unbounded)
+#   cover : smtbmc finds a trace to each error result, so F4/F5 are not vacuous
+# Small parameters keep the state space small; the properties do not depend on them.
+# Run: tb/run_formal.sh
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+cover: mode cover
+cover: depth 40
+
+[engines]
+prove: abc pdr
+cover: smtbmc yices
+
+[script]
+read -formal i2c_in_filt.v i2c_bus_mon.v i2c_bit_engine.v i2c_byte_ctrl.v i2c_apb_regs.v i2c_master_top.v
+chparam -set PRESCALE_W 2 -set TIMEOUT_W 4 -set MIN_PRESCALE 0 -set FILTER_DEPTH 1 -set IDLE_CYC 6 i2c_master_top
+prep -top i2c_master_top
+
+[files]
+../../rtl/i2c_in_filt.v
+../../rtl/i2c_bus_mon.v
+../../rtl/i2c_bit_engine.v
+../../rtl/i2c_byte_ctrl.v
+../../rtl/i2c_apb_regs.v
+../../rtl/i2c_master_top.v

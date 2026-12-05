@@ -1,15 +1,18 @@
 # Yosys synthesis of the minimal core: i2c_master_top -> sky130_fd_sc_hd (tt_025C_1v80)
+# the -dont_use list after lpflow_* comes from the PDK no_synth + drc_exclude lists (run.sh);
+# buf_1 is dropped too: ABC buffers fanout-10 nets with it and they reach 0.90 ns edges at ss
+# ABC: 20 ns delay target, driving cell and output load from i2c_min.sdc (abc.constr, load in fF)
 read_liberty -lib @LIB@
 read_verilog -sv ../rtl/i2c_in_filt.v ../rtl/i2c_bus_mon.v ../rtl/i2c_bit_engine.v ../rtl/i2c_byte_ctrl.v ../rtl/i2c_apb_regs.v ../rtl/i2c_master_top.v
 synth -top i2c_master_top
 tee -o reports/stat_hier.rpt stat
 flatten
 synth -top i2c_master_top -flatten
-dfflibmap -liberty @LIB@ -dont_use sky130_fd_sc_hd__lpflow_*
-abc -D 20000 -liberty @LIB@ -dont_use sky130_fd_sc_hd__lpflow_*
+dfflibmap -liberty @LIB@ -dont_use sky130_fd_sc_hd__lpflow_* -dont_use sky130_fd_sc_hd__buf_1 @DONT_USE@
+abc -D 20000 -constr abc.constr -liberty @LIB@ -dont_use sky130_fd_sc_hd__lpflow_* -dont_use sky130_fd_sc_hd__buf_1 @DONT_USE@
 setundef -zero
 hilomap -hicell sky130_fd_sc_hd__conb_1 HI -locell sky130_fd_sc_hd__conb_1 LO
 opt_clean -purge
 check -assert
 tee -o reports/stat.rpt stat -liberty @LIB@
-write_verilog -noattr -noexpr netlist/i2c_master_top.syn.v
+write_verilog -noattr -noexpr netlist/i2c_master_top.yosys.v

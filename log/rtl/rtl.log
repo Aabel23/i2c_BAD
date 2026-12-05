@@ -1,0 +1,121 @@
+tb_i2c_min: minimal I2C master, TC-01..TC-22
+TC-01 reset values, VERSION, bus released
+  PASS
+TC-02 write one byte and several bytes
+  PASS
+TC-03 read one byte and several bytes, NACK on the last
+  PASS
+TC-04 repeated START: BQ76952 cell 1 voltage
+  cell 1 = 3636 mV
+  PASS
+TC-05 address NACK and data NACK: the core sends the STOP itself
+  PASS
+TC-06 SCL frequency from PRESCALE: 124 and 32
+  PRESCALE 124: fastest SCL period 10520 ns = 95.1 kHz
+  PRESCALE 32: fastest SCL period 3160 ns = 316.5 kHz
+  PASS
+TC-07 clock stretching 50 us after each ACK and before each read byte
+  PASS
+TC-08 stretch 3 ms > TIMEOUT 1 ms
+  command ended after 1003 us
+  PASS
+TC-09 40 ns spikes on SCL and SDA pins, FLT_EN = 1
+  PASS
+TC-10 target holds SDA after a reset mid-read: BUS_STUCK, RECOVER
+  recovery used 5 SCL pulses, the last one a good STOP
+  PASS
+TC-11 SDA held low for ever: 9 STOP attempts, REC_FAIL
+  PASS
+TC-12 SCL held low for ever: TIMEOUT, recovery cannot help
+  PASS
+TC-13 AUTO_REC = 1: recovery runs by itself after BUS_STUCK
+  PASS
+TC-14 arbitration: two masters start together, different speeds
+  PASS
+TC-15 rejected commands: busy, illegal bits, EN = 0, no bus; TIMEOUT = 0 ignored
+  PASS
+TC-16 soft reset in the middle of a byte
+  PASS
+TC-17 interrupt follows INT_EN and falls on W1C
+  PASS
+TC-19 bus busy: dut1 waits for the STOP of a slower dut0
+  PASS
+TC-20 CPU goes quiet mid-transfer: STOP after TIMEOUT, TIMEOUT flag
+  irq after 1015 us
+  PASS
+TC-21 one-command ping, RD + NACK without STOP, PRESCALE below 4, W1C racing an event
+  fastest SCL period: PRESCALE 0 920 ns, PRESCALE 4 920 ns
+  PASS
+TC-22 arbitration lost at a repeated START and at a STOP
+  PASS
+TC-18 end-of-command contract over every command above
+  126 commands checked
+  PASS
+----------------------------------------------------------------
+protocol checker violations: 0, hung commands: 0
+ALL 22 TESTS PASS
+tb/tb_i2c_min.v:575: $finish called at 22035770000 (1ps)
+---------------- functional coverage (RTL, both cores) ----------------
+ctrl IDLE                                    : TC-01 TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 TC-11 TC-12 TC-13 TC-14 TC-15 TC-16 TC-17 TC-19 TC-20 TC-21 TC-22
+ctrl FREE (wait bus free)                    : TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 TC-12 TC-13 TC-14 TC-15 TC-16 TC-17 TC-19 TC-20 TC-21 TC-22
+ctrl START                                   : TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 TC-13 TC-14 TC-15 TC-16 TC-17 TC-19 TC-20 TC-21 TC-22
+ctrl BITS                                    : TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 TC-13 TC-14 TC-15 TC-16 TC-17 TC-19 TC-20 TC-21 TC-22
+ctrl ACK                                     : TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 TC-13 TC-14 TC-15 TC-16 TC-17 TC-19 TC-20 TC-21 TC-22
+ctrl STOP                                    : TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 TC-13 TC-14 TC-15 TC-16 TC-17 TC-19 TC-20 TC-21 TC-22
+ctrl REC                                     : TC-10 TC-11 TC-12 TC-13
+bit IDLE                                     : TC-01 TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 TC-11 TC-12 TC-13 TC-14 TC-15 TC-16 TC-17 TC-19 TC-20 TC-21 TC-22
+bit HDSTA                                    : TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 TC-13 TC-14 TC-15 TC-16 TC-17 TC-19 TC-20 TC-21 TC-22
+bit HDDAT                                    : TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 TC-13 TC-14 TC-15 TC-16 TC-17 TC-19 TC-20 TC-21 TC-22
+bit LOW                                      : TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 TC-11 TC-12 TC-13 TC-14 TC-15 TC-16 TC-17 TC-19 TC-20 TC-21 TC-22
+bit WAITHI                                   : TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 TC-11 TC-12 TC-13 TC-14 TC-15 TC-16 TC-17 TC-19 TC-20 TC-21 TC-22
+bit HIGH                                     : TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 TC-13 TC-14 TC-15 TC-16 TC-17 TC-19 TC-20 TC-21 TC-22
+bit SUSTA                                    : TC-04 TC-06 TC-07 TC-10 TC-13 TC-21 TC-22
+bit PRESTO                                   : TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 TC-11 TC-12 TC-13 TC-14 TC-15 TC-16 TC-17 TC-19 TC-20 TC-21 TC-22
+bit SUSTO                                    : TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 TC-11 TC-13 TC-14 TC-15 TC-16 TC-17 TC-19 TC-20 TC-21 TC-22
+bit BUF                                      : TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 TC-11 TC-13 TC-14 TC-15 TC-16 TC-17 TC-19 TC-20 TC-21 TC-22
+prim START                                   : TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 TC-13 TC-14 TC-15 TC-16 TC-17 TC-19 TC-20 TC-21 TC-22
+prim RSTART                                  : TC-04 TC-06 TC-07 TC-10 TC-13 TC-21 TC-22
+prim BIT                                     : TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 TC-13 TC-14 TC-15 TC-16 TC-17 TC-19 TC-20 TC-21 TC-22
+prim STOP                                    : TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 TC-11 TC-12 TC-13 TC-14 TC-15 TC-16 TC-17 TC-19 TC-20 TC-21 TC-22
+flag DONE                                    : TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 TC-13 TC-14 TC-15 TC-16 TC-17 TC-19 TC-20 TC-21 TC-22
+flag NACK                                    : TC-05 TC-14
+flag ARB_LOST                                : TC-14 TC-22
+flag TIMEOUT                                 : TC-08 TC-12 TC-20
+flag BUS_STUCK                               : TC-10 TC-13
+flag REC_DONE                                : TC-10 TC-13
+flag REC_FAIL                                : TC-11
+flag CMD_REJ                                 : TC-05 TC-15 TC-17 TC-20
+cmd STA+WR                                   : TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 TC-12 TC-13 TC-14 TC-15 TC-16 TC-17 TC-19 TC-20 TC-21 TC-22
+cmd STA+WR+STO                               : TC-21
+cmd RECOVER                                  : TC-10 TC-11 TC-12
+cmd WR                                       : TC-02 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 TC-13 TC-14 TC-16 TC-19 TC-20 TC-21
+cmd WR+STO                                   : TC-02 TC-03 TC-05 TC-06 TC-08 TC-09 TC-14 TC-16 TC-19 TC-20 TC-22
+cmd RD                                       : TC-03 TC-04 TC-06 TC-07 TC-10 TC-13
+cmd RD+NACK                                  : TC-21
+cmd RD+NACK+STO                              : TC-03 TC-04 TC-06 TC-07 TC-10 TC-13
+cmd STO                                      : TC-15 TC-17 TC-21 TC-22
+rej: core busy                               : TC-15
+rej: EN = 0                                  : TC-15
+rej: illegal bits                            : TC-15
+rej: needs bus, not held                     : TC-05 TC-15 TC-17 TC-20
+clock stretch > 2 us                         : TC-07 TC-08 TC-12 TC-19
+clock sync (SCL low early)                   : TC-14
+arb lost on data bit                         : TC-14
+arb lost at Sr setup                         : TC-22
+arb lost at STOP                             : TC-22
+auto STOP after NACK                         : TC-05 TC-14
+STOP by hold timeout                         : TC-20
+BUS_BUSY cleared by idle                     : TC-08 TC-16
+AUTO_REC FREE -> REC                         : TC-13
+REC_DONE before 9th try                      : TC-10 TC-13
+spike rejected (FLT)                         : TC-09 TC-10
+SOFT_RST while busy                          : TC-16
+TIMEOUT write 0 kept                         : TC-15
+PRESCALE < 4 clamped                         : TC-21
+W1C and new event                            : TC-21
+irq rises                                    : TC-17 TC-20 TC-21
+irq falls                                    : TC-17 TC-20 TC-21
+unmapped addr access                         : TC-01
+read byte with ACK                           : TC-03 TC-04 TC-06 TC-07 TC-10 TC-13
+bit timeout (SCL low)                        : TC-08 TC-12
+items hit: 62 / 62

@@ -73,24 +73,24 @@
 
         +----------Local Count, excluding submodules.
         | 
-      688 wires
-      944 wire bits
+      680 wires
+      936 wire bits
        24 public wires
       128 public wire bits
        16 ports
        58 port bits
-      873 cells
-       98   $_ANDNOT_
-      293   $_AND_
+      865 cells
+       99   $_ANDNOT_
+      285   $_AND_
        55   $_DFFE_PN0P_
         2   $_DFFE_PN1P_
         1   $_DFF_PN0_
-        6   $_MUX_
-       81   $_NAND_
-       57   $_NOR_
+        7   $_MUX_
+       76   $_NAND_
+       51   $_NOR_
        22   $_NOT_
-       17   $_ORNOT_
-      124   $_OR_
+       20   $_ORNOT_
+      130   $_OR_
        86   $_XNOR_
        31   $_XOR_
 
@@ -143,17 +143,17 @@
 
         +----------Count including submodules.
         | 
-     2355 i2c_master_top
+     2347 i2c_master_top
       501 $paramod$04f95254545cb15cd17c150b6bde6a70bddfbd0c\i2c_bus_mon
        24 $paramod$1640a3909b08547ce95942764327e98b8deac284\i2c_in_filt
       413 $paramod$3fd8609f6ef7297476efbf92ad00db6642d056a5\i2c_apb_regs
-      873 $paramod$87aa0403ca004744e53f7f4c2106de0c555df279\i2c_bit_engine
+      865 $paramod$87aa0403ca004744e53f7f4c2106de0c555df279\i2c_bit_engine
       519 $paramod\i2c_byte_ctrl\TW=s32'00000000000000000000000000011000
 
         +----------Count including submodules.
         | 
-     1920 wires
-     2833 wire bits
+     1912 wires
+     2825 wire bits
       181 public wires
       768 public wire bits
       114 ports
@@ -161,19 +161,19 @@
         - memories
         - memory bits
         - processes
-     2355 cells
-      240   $_ANDNOT_
-      772   $_AND_
+     2347 cells
+      241   $_ANDNOT_
+      764   $_AND_
       214   $_DFFE_PN0P_
        17   $_DFFE_PN1P_
        27   $_DFF_PN0_
         5   $_DFF_PN1_
-       17   $_MUX_
-      274   $_NAND_
-      139   $_NOR_
+       18   $_MUX_
+      269   $_NAND_
+      133   $_NOR_
        53   $_NOT_
-      119   $_ORNOT_
-      296   $_OR_
+      122   $_ORNOT_
+      302   $_OR_
       125   $_XNOR_
        57   $_XOR_
         6 submodules

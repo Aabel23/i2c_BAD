@@ -96,14 +96,14 @@ pre{font-family:var(--mono); font-size:13.5px; background:var(--faint); padding:
 <header class="title">
   <p class="kicker">Đồ án thiết kế vi mạch · Nhóm 3 · nhánh tối giản</p>
   <h1>Lõi I2C master tối giản</h1>
-  <p class="sub">Làm theo bản nháp đặc tả v0.1 của nhóm: CPU ra lệnh từng byte, timeout cho mọi lần chờ, phát hiện bus kẹt, gỡ bus bằng 9 xung, phân xử khi có nhiều master. Bản 0.3 thêm bốn cải tiến nhỏ để lõi không bao giờ giữ bus vô hạn.</p>
-  <p class="meta">Đặc tả và kết quả · phiên bản 0.3 · 03/12/2026 · thư mục <code>i2c_min/</code> · bản đầy đủ nằm ở <code>i2c/</code></p>
+  <p class="sub">Làm theo bản nháp đặc tả v0.1 của nhóm: CPU ra lệnh từng byte, timeout cho mọi lần chờ, phát hiện bus kẹt, gỡ bus bằng 9 xung, phân xử khi có nhiều master. Bản 0.3 thêm bốn cải tiến nhỏ để lõi không bao giờ giữ bus vô hạn, cộng một sửa lỗi ở lần đọc SDA khi phát STOP.</p>
+  <p class="meta">Đặc tả và kết quả · phiên bản 0.3 · 03/12/2026, cập nhật 05/12/2026 · thư mục <code>i2c_min/</code> · bản đầy đủ nằm ở <code>i2c/</code></p>
 </header>
 
 <div class="summary">
   <p><strong>Tóm tắt.</strong> Đây là bản tối giản của đồ án, làm đúng theo hướng của bản nháp "Đặc tả thiết kế lõi IP I2C Master (v0.1)". Lõi có đủ 16 yêu cầu FR-01 tới FR-16 của bản nháp, kể cả các yêu cầu "nên có" và "tùy chọn": bộ lọc gai bật tắt được, phân xử nhiều master, và tự gỡ bus.</p>
-  <p>Bản 0.3 có thêm bốn cải tiến so với bản nháp (mục 12): tự phát STOP khi gặp NACK, không cho tắt timeout, giới hạn thời gian lõi giữ bus chờ CPU, và mỗi xung gỡ bus là một lần thử STOP.</p>
-  <p>Kết quả: 6 module, 714 dòng Verilog, 10 thanh ghi. Tổng hợp sang thư viện sky130 được 1&nbsp;515 cell, 263 flip-flop, 14&nbsp;057&nbsp;µm², khoảng một nửa diện tích bản đầy đủ. Cả 20 bài kiểm tra đều đạt trên RTL và trên netlist sau tổng hợp. Mục 3.1 có lưu đồ hoạt động một trang. Mục 11 ghi lại những chỗ bản tối giản vẫn không làm được; đó là lý do để nâng cấp lên bản đầy đủ.</p>
+  <p>Bản 0.3 có thêm bốn cải tiến so với bản nháp (mục 12): tự phát STOP khi gặp NACK, không cho tắt timeout, giới hạn thời gian lõi giữ bus chờ CPU, và mỗi xung gỡ bus là một lần thử STOP. Ngày 05/12, bài TC-21 tìm ra một lỗi ở lần đọc SDA khi phát STOP; lỗi đã sửa (mục 12.5).</p>
+  <p>Kết quả: 6 module, 722 dòng Verilog, 10 thanh ghi. Tổng hợp sang thư viện sky130 theo ràng buộc timing và danh sách cell của PDK được 1&nbsp;589 cell, 263 flip-flop, 17&nbsp;752&nbsp;µm²; STA đạt ở cả ba góc tại 50 MHz. Cả 22 bài kiểm tra đều đạt trên RTL và trên netlist sau tổng hợp, độ phủ chức năng 62/62, và năm tính chất về thả bus và kết thúc lệnh được chứng minh hình thức. Testbench và ràng buộc timing có tài liệu riêng: <a href="testbench.html">testbench.html</a>, <a href="rang_buoc_timing.html">rang_buoc_timing.html</a>. Mục 3.1 có lưu đồ hoạt động một trang. Mục 11 ghi lại những chỗ bản tối giản vẫn không làm được; đó là lý do để nâng cấp lên bản đầy đủ.</p>
 </div>
 
 <!-- 1 -->
@@ -127,18 +127,18 @@ pre{font-family:var(--mono); font-size:13.5px; background:var(--faint); padding:
   <thead><tr><th>Mã</th><th>Yêu cầu</th><th>Kiểm bằng</th></tr></thead>
   <tbody>
     <tr><td class="id">FR-01</td><td>Ghi một byte tới target có địa chỉ 7 bit và kiểm tra target trả ACK hay NACK.</td><td class="nw">TC-02, TC-05</td></tr>
-    <tr><td class="id">FR-02</td><td>Đọc một byte; phần mềm chọn trả ACK hay NACK cho byte đó.</td><td class="nw">TC-03</td></tr>
+    <tr><td class="id">FR-02</td><td>Đọc một byte; phần mềm chọn trả ACK hay NACK cho byte đó.</td><td class="nw">TC-03, TC-21</td></tr>
     <tr><td class="id">FR-03</td><td>Tạo START, repeated START và STOP đúng chuẩn; ghép nhiều byte bằng nhiều lệnh.</td><td class="nw">TC-02..TC-04</td></tr>
-    <tr><td class="id">FR-04</td><td>Tần số SCL đặt bằng thanh ghi <code>PRESCALE</code>: 100 kHz, và tối đa khoảng 380 kHz danh định.</td><td class="nw">TC-06</td></tr>
+    <tr><td class="id">FR-04</td><td>Tần số SCL đặt bằng thanh ghi <code>PRESCALE</code>: 100 kHz, và tối đa khoảng 380 kHz danh định.</td><td class="nw">TC-06, TC-21</td></tr>
     <tr><td class="id">FR-05</td><td>Khi target kéo dãn clock, lõi chỉ đi tiếp khi đọc lại thấy SCL thật sự ở mức cao.</td><td class="nw">TC-07</td></tr>
     <tr><td class="id">FR-06</td><td>Hai flip-flop đồng bộ cho mỗi chân <code>scl_i</code>, <code>sda_i</code>.</td><td class="nw">mọi bài</td></tr>
     <tr><td class="id">FR-07</td><td>Bộ lọc gai bật, tắt được bằng thanh ghi.</td><td class="nw">TC-09</td></tr>
     <tr><td class="id">FR-08</td><td>Timeout đặt được cho mọi lần chờ; cờ <code>TIMEOUT</code>.</td><td class="nw">TC-08, TC-12, TC-15, TC-20</td></tr>
     <tr><td class="id">FR-09</td><td>Phát hiện bus kẹt (SDA thấp trong lúc SCL cao, lâu hơn timeout); cờ <code>BUS_STUCK</code>.</td><td class="nw">TC-10</td></tr>
     <tr><td class="id">FR-10</td><td>Gỡ bus: tối đa 9 xung SCL, mỗi xung kèm một lần thử STOP; cờ <code>REC_DONE</code> hoặc <code>REC_FAIL</code>.</td><td class="nw">TC-10, TC-11</td></tr>
-    <tr><td class="id">FR-11</td><td>Phát hiện thua phân xử (<code>ARB_LOST</code>) bằng cách so SDA lõi phát với SDA đọc lại.</td><td class="nw">TC-14, TC-19</td></tr>
+    <tr><td class="id">FR-11</td><td>Phát hiện thua phân xử (<code>ARB_LOST</code>) bằng cách so SDA lõi phát với SDA đọc lại.</td><td class="nw">TC-14, TC-19, TC-22</td></tr>
     <tr><td class="id">FR-12</td><td>Giao diện thanh ghi APB, 32 bit, không có chu kỳ chờ.</td><td class="nw">TC-01</td></tr>
-    <tr><td class="id">FR-13</td><td>Một ngắt mức gộp từ các cờ, có mặt nạ cho từng cờ.</td><td class="nw">TC-17</td></tr>
+    <tr><td class="id">FR-13</td><td>Một ngắt mức gộp từ các cờ, có mặt nạ cho từng cờ.</td><td class="nw">TC-17, TC-21</td></tr>
     <tr><td class="id">FR-14</td><td>Chân open-drain tách riêng <code>_i</code>, <code>_o</code>, <code>_oe</code>; trong lõi không dùng chân hai chiều (inout).</td><td class="nw">mọi bài</td></tr>
     <tr><td class="id">FR-15</td><td>Tự gỡ bus khi phát hiện <code>BUS_STUCK</code> (bit <code>AUTO_REC</code>).</td><td class="nw">TC-13</td></tr>
     <tr><td class="id">FR-16</td><td>Soft reset; từ chối lệnh sai hoặc lệnh ghi lúc đang bận (cờ <code>CMD_REJ</code>).</td><td class="nw">TC-15, TC-16</td></tr>
@@ -549,7 +549,7 @@ pre{font-family:var(--mono); font-size:13.5px; background:var(--faint); padding:
     <tr><td class="nw">Repeated START</td><td>Đang giữ SCL thấp: thả SDA, thả SCL và chờ SCL lên, giữ 2 tick, kiểm SDA vẫn cao, rồi kéo SDA xuống như START.</td></tr>
     <tr><td class="nw">Ghi bit</td><td>SCL đang thấp. Sau 1 tick đặt SDA (bit 0 kéo xuống, bit 1 thả nổi), sau 1 tick nữa thả SCL và chờ SCL lên. Giữ SCL cao 2 tick, liên tục so SDA để phát hiện thua phân xử, rồi kéo SCL xuống.</td></tr>
     <tr><td class="nw">Đọc bit</td><td>Như ghi bit nhưng SDA thả nổi suốt chu kỳ; SDA đọc trong lúc SCL cao là bit nhận được.</td></tr>
-    <tr><td class="nw">STOP</td><td>Kéo SCL xuống, sau 1 tick kéo SDA xuống, sau 1 tick nữa thả SCL và chờ SCL lên. Giữ 2 tick rồi thả SDA. Chờ thêm 2 tick (thời gian nghỉ của bus) và đọc SDA ở giữa khoảng này để biết STOP có thành công không.</td></tr>
+    <tr><td class="nw">STOP</td><td>Kéo SCL xuống, sau 1 tick kéo SDA xuống, sau 1 tick nữa thả SCL và chờ SCL lên. Giữ 2 tick rồi thả SDA. Chờ thêm 2 tick (thời gian nghỉ của bus); nếu trong khoảng này lõi thấy SDA lên dù chỉ một lần thì STOP thành công. Cách này không phụ thuộc thời gian dây lên, miễn là ngắn hơn 2 tick trừ 5 chu kỳ trễ của bộ đồng bộ và bộ lọc (mục 12.5).</td></tr>
     <tr><td class="nw">Bus rảnh</td><td>Trước một START, lõi chờ cho tới khi bus không bận và hai dây cùng cao ít nhất 4 tick (một chu kỳ SCL).</td></tr>
     <tr><td class="nw">Lần thử STOP khi gỡ bus</td><td>Chính là STOP ở trên, lặp tối đa 9 lần. Nếu target còn giữ SDA thì SDA không lên, STOP không thành và với target đó chỉ là thêm một xung clock.</td></tr>
   </tbody>
@@ -672,7 +672,7 @@ pre{font-family:var(--mono); font-size:13.5px; background:var(--faint); padding:
 <h3><span class="n">6.8</span>Gỡ bus (FR-10, FR-15)</h3>
 <p>Điều kiện: lõi rảnh (<code>BUSY</code> = 0). Khi CPU ghi <code>CMD</code> = <code>RECOVER</code>, hoặc khi lệnh START gặp <code>BUS_STUCK</code> với <code>AUTO_REC</code> = 1, lõi làm như sau:</p>
 <ol class="steps">
-  <li>Thử STOP: kéo SCL xuống, kéo SDA xuống, thả SCL và chờ SCL lên (có giới hạn <code>TIMEOUT</code>), giữ thời gian thiết lập STOP, thả SDA, rồi đọc SDA ở giữa khoảng nghỉ sau đó.</li>
+  <li>Thử STOP: kéo SCL xuống, kéo SDA xuống, thả SCL và chờ SCL lên (có giới hạn <code>TIMEOUT</code>), giữ thời gian thiết lập STOP, thả SDA, rồi theo dõi SDA suốt khoảng nghỉ sau đó.</li>
   <li>SDA đã lên: STOP thành công, bus rảnh. Bật <code>REC_DONE</code> và dừng ngay.</li>
   <li>SDA vẫn thấp: target còn giữ SDA, lần thử vừa rồi chỉ là một xung clock với target. Thử lại, tối đa 9 lần; hết 9 lần thì bật <code>REC_FAIL</code>.</li>
   <li>Nếu SCL bị giữ thấp trong lúc gỡ, bật <code>TIMEOUT</code> và dừng.</li>
@@ -769,15 +769,17 @@ pre{font-family:var(--mono); font-size:13.5px; background:var(--faint); padding:
     <tr><td class="id">TC-15</td><td>Ghi <code>CMD</code> lúc bận, tổ hợp sai, <code>EN</code> = 0, lệnh khi chưa giữ bus: <code>CMD_REJ</code>, không có cạnh SCL nào. Ghi 0 vào <code>TIMEOUT</code> bị bỏ qua</td><td class="nw">FR-16, FR-08</td><td></td></tr>
     <tr><td class="id">TC-16</td><td>Soft reset giữa một byte: thả bus ngay, cờ và máy trạng thái về ban đầu, cấu hình giữ nguyên</td><td class="nw">FR-16</td><td></td></tr>
     <tr><td class="id">TC-17</td><td>Ngắt theo <code>INT_EN</code>, hạ khi ghi 1 xóa cờ; cờ bị che vẫn bật nhưng không gây ngắt</td><td class="nw">FR-13</td><td></td></tr>
-    <tr><td class="id">TC-18</td><td>Quy ước kết thúc lệnh trên mọi lệnh của mọi bài</td><td class="nw">mục 6.4</td><td>111 lệnh</td></tr>
+    <tr><td class="id">TC-18</td><td>Quy ước kết thúc lệnh trên mọi lệnh của mọi bài</td><td class="nw">mục 6.4</td><td>126 lệnh</td></tr>
     <tr><td class="id">TC-19</td><td>Thêm: master B ra lệnh khi master A (chậm hơn) đang dùng bus; B chờ STOP của A rồi mới phát</td><td class="nw">FR-11</td><td></td></tr>
     <tr><td class="id">TC-20</td><td>Thêm: CPU ngừng ra lệnh sau byte địa chỉ, <code>TIMEOUT</code> = 1 ms. Lõi vẫn giữ bus ở nửa thời gian, rồi tự phát STOP, bật <code>TIMEOUT</code> và ngắt; lệnh <code>WR</code> sau đó bị từ chối, giao dịch mới chạy được</td><td class="nw">FR-08</td><td>1 015 µs</td></tr>
+    <tr><td class="id">TC-21</td><td>Thêm: lệnh gộp <code>STA+WR+STO</code>; <code>RD+NACK</code> giữ bus rồi <code>STO</code> riêng; <code>PRESCALE</code> 0 cho cùng SCL với 4; STOP thấy SDA lên ở <code>PRESCALE</code> 12 trên bus 300 ns; ghi 1 xóa cờ đúng chu kỳ có <code>DONE</code> mới thì cờ vẫn giữ</td><td class="nw">FR-02, FR-04, FR-13</td><td>920 ns ở cả hai</td></tr>
+    <tr><td class="id">TC-22</td><td>Thêm: hai lõi chạy khớp nhau, một lõi phát Sr đúng lúc lõi kia gửi bit 0 thì thua phân xử; STOP mà SDA bị giữ thấp thì báo <code>ARB_LOST</code></td><td class="nw">FR-11</td><td></td></tr>
   </tbody>
 </table></div>
-<p class="cap">Bảng 8. Các bài kiểm tra. Cả 20 bài <span class="ok">đạt</span> trên RTL và trên netlist; bộ kiểm tra giao thức báo 0 vi phạm, không lệnh nào bị treo.</p>
+<p class="cap">Bảng 8. Các bài kiểm tra. Cả 22 bài <span class="ok">đạt</span> trên RTL và trên netlist; bộ kiểm tra giao thức báo 0 vi phạm, không lệnh nào bị treo.</p>
 <h3><span class="n">8.3</span>Tiêu chí và lỗi cài thử</h3>
-<p>Mọi yêu cầu đều có ít nhất một bài kiểm tra (bảng ở mục 2). Theo danh sách bài, mỗi trạng thái của bộ điều khiển byte và mỗi cờ trong <code>FLAGS</code> đều được kích hoạt ít nhất một lần; con số này được suy ra từ nội dung các bài, chưa đo bằng công cụ đo độ phủ.</p>
-<p>Để chắc testbench thật sự bắt được lỗi, nhóm cài thử từng lỗi một vào bản sao của RTL bản 0.3 rồi chạy lại cả 20 bài:</p>
+<p>Mọi yêu cầu đều có ít nhất một bài kiểm tra (bảng ở mục 2). Độ phủ chức năng được đo bằng một bộ theo dõi riêng chạy cùng <code>tb/run_rtl.sh</code>: đủ 62 trên 62 mục, gồm mọi trạng thái của bộ điều khiển byte và bộ tạo bit, mọi cờ trong <code>FLAGS</code>, mọi lệnh hợp lệ. Từng bài và từng mục được mô tả chi tiết ở <a href="testbench.html">testbench.html</a>.</p>
+<p>Để chắc testbench thật sự bắt được lỗi, nhóm cài thử từng lỗi một vào bản sao của RTL rồi chạy lại cả 22 bài; script <code>tb/run_mutants.sh</code> làm lại việc này bất cứ lúc nào. Cả 9 lỗi đều bị bắt:</p>
 <ul>
   <li>Bỏ kiểm tra phân xử trong bộ tạo bit: TC-14 trượt, TC-18 báo vi phạm quy ước kết thúc lệnh.</li>
   <li>Gỡ bus chỉ 3 lần thử thay vì 9: TC-10 và TC-11 trượt.</li>
@@ -785,29 +787,34 @@ pre{font-family:var(--mono); font-size:13.5px; background:var(--faint); padding:
   <li>Chấp nhận ghi 0 vào <code>TIMEOUT</code>: TC-15 trượt, kéo theo TC-16, TC-17.</li>
   <li>Bỏ giới hạn thời gian giữ bus: TC-20 trượt.</li>
   <li>Bỏ cờ bus bận lấy từ START, STOP: TC-19 trượt. Bài này đã phải chỉnh hai lần mới bắt được lỗi: master đang giữ bus phải chậm hơn nhiều (khoảng 31 kHz) thì pha SCL cao của nó mới dài hơn thời gian bus rảnh mà master kia chờ, khiến cờ bận thật sự cần thiết.</li>
+  <li>STOP đọc SDA một lần, 1 tick sau khi nhả (cách của bản cũ): TC-21 trượt.</li>
+  <li>Lệnh xóa cờ thắng sự kiện mới trong cùng chu kỳ: TC-21 trượt.</li>
+  <li>Bỏ kiểm SDA lúc chuẩn bị repeated START: TC-22 trượt.</li>
 </ul>
+<h3><span class="n">8.4</span>Kiểm chứng hình thức</h3>
+<p>Mô phỏng chỉ thử những chuỗi lệnh có người viết ra, nên năm tính chất quan trọng nhất còn được chứng minh bằng SymbiYosys cho <em>mọi</em> chuỗi đầu vào APB và I2C (<code>tb/run_formal.sh</code>): sau <code>EN</code> = 0 hoặc <code>SOFT_RST</code> lõi thả cả hai dây; lõi rảnh mà không giữ bus thì không kéo dây nào; lõi rảnh mà đang giữ bus thì giữ SCL thấp; lệnh nào kết thúc cũng có đúng một cờ kết quả; và mọi kết quả lỗi đều để lại hai dây thả nổi. Chứng minh dùng tham số thu nhỏ để không gian trạng thái nhỏ. Chi tiết, kết quả và cách kiểm rằng chứng minh không rỗng nằm ở mục 7 của <a href="testbench.html#s7">testbench.html</a>.</p>
 </section>
 
 <!-- 9 -->
 <section id="s9">
 <h2><span class="n">9</span>Tổng hợp và mô phỏng mức cổng</h2>
-<p>Yosys tổng hợp RTL sang thư viện sky130_fd_sc_hd ở góc tt_025C_1v80 (điển hình). OpenSTA kiểm timing ở 50 MHz trên ba góc tt, ss (chậm) và ff (nhanh), với clock lý tưởng vì chưa đặt và đi dây.</p>
+<p>Yosys tổng hợp RTL sang thư viện sky130_fd_sc_hd ở góc tt_025C_1v80 (điển hình), theo ràng buộc timing trong <code>synth/i2c_min.sdc</code> và theo danh sách cell mà PDK không cho dùng khi tổng hợp. OpenSTA kiểm timing ở 50 MHz trên ba góc tt, ss (chậm) và ff (nhanh) theo cùng file ràng buộc, với clock lý tưởng vì chưa đặt và đi dây. Cách tính từng con số trong file ràng buộc và kết quả chi tiết nằm ở <a href="rang_buoc_timing.html">rang_buoc_timing.html</a>.</p>
 <div class="tbl"><table>
   <thead><tr><th></th><th>Bản tối giản</th><th>Bản đầy đủ</th></tr></thead>
   <tbody>
-    <tr><td>Module / dòng Verilog</td><td class="num">6 / 714</td><td class="num">7 / khoảng 1&nbsp;000</td></tr>
+    <tr><td>Module / dòng Verilog</td><td class="num">6 / 722</td><td class="num">7 / khoảng 1&nbsp;000</td></tr>
     <tr><td>Thanh ghi</td><td class="num">10</td><td class="num">11</td></tr>
-    <tr><td>Cell sky130</td><td class="num">1&nbsp;515</td><td class="num">2&nbsp;554</td></tr>
+    <tr><td>Cell sky130</td><td class="num">1&nbsp;589</td><td class="num">2&nbsp;554</td></tr>
     <tr><td>Flip-flop</td><td class="num">263</td><td class="num">590</td></tr>
-    <tr><td>Diện tích cell</td><td class="num">14&nbsp;057 µm²</td><td class="num">27&nbsp;705 µm²</td></tr>
-    <tr><td>Slack setup xấu nhất ở 50 MHz</td><td class="num">+4,18 ns (góc ss)</td><td class="num">+3,72 ns (góc ss)</td></tr>
-    <tr><td>Slack hold xấu nhất</td><td class="num">+0,22 ns (góc ff)</td><td class="num">+0,22 ns (góc ff)</td></tr>
+    <tr><td>Diện tích cell</td><td class="num">17&nbsp;752 µm²</td><td class="num">27&nbsp;705 µm²</td></tr>
+    <tr><td>Slack setup xấu nhất ở 50 MHz</td><td class="num">+4,12 ns (góc ss)</td><td class="num">+3,72 ns (góc ss)</td></tr>
+    <tr><td>Slack hold xấu nhất</td><td class="num">+0,034 ns (góc ff)</td><td class="num">+0,22 ns (góc ff)</td></tr>
     <tr><td>Latch</td><td class="num">0</td><td class="num">0</td></tr>
   </tbody>
 </table></div>
-<p class="cap">Bảng 9. Kết quả tổng hợp. Slack dương nghĩa là mạch chạy kịp ở 50 MHz với khoảng dư đó.</p>
-<p>So với bản 0.2 (1&nbsp;363 cell, 238 flip-flop, 12&nbsp;507 µm²), bốn cải tiến thêm 152 cell, 25 flip-flop và 1&nbsp;550 µm², tức khoảng 12% diện tích. Phần lớn là bộ đếm giữ bus 24 bit cùng phép so sánh với <code>TIMEOUT</code>; con số này cao hơn mức "vài phần trăm" đã ước tính lúc đề xuất.</p>
-<p>Mô phỏng mức cổng chạy lại toàn bộ 20 bài trên hai bản netlist đặt chung một bus, dùng mô hình Verilog của cell sky130 với độ trễ đơn vị. Kết quả: 20/20 bài đạt, mất khoảng 89 giây. Tần số SCL đo trên netlist là 94,9 kHz và 314,5 kHz, lệch nhẹ so với RTL vì độ trễ của cell.</p>
+<p class="cap">Bảng 9. Kết quả tổng hợp. Slack dương nghĩa là mạch chạy kịp ở 50 MHz với khoảng dư đó. Cột bản đầy đủ được tổng hợp và kiểm theo cách cũ (chưa có ràng buộc timing đầy đủ, chưa loại cell theo PDK, không trừ độ bất định clock), nên chỉ so được ở mức thô; slack hold của bản tối giản nhỏ hơn chính vì đã trừ độ bất định 0,20 ns.</p>
+<p>Theo cách tổng hợp cũ, so với bản 0.2 (1&nbsp;363 cell, 238 flip-flop, 12&nbsp;507 µm²), bốn cải tiến thêm 152 cell, 25 flip-flop và 1&nbsp;550 µm², tức khoảng 12% diện tích. Phần lớn là bộ đếm giữ bus 24 bit cùng phép so sánh với <code>TIMEOUT</code>; con số này cao hơn mức "vài phần trăm" đã ước tính lúc đề xuất.</p>
+<p>Sửa lỗi ở mục 12.5 làm netlist nhỏ đi 24 cell (bỏ được một bộ so sánh), setup ở góc ss giảm từ +4,27 xuống +4,12 ns, hold không đổi. Mô phỏng mức cổng chạy lại toàn bộ 22 bài trên hai bản netlist mới đặt chung một bus, dùng mô hình Verilog của cell sky130 với độ trễ đơn vị: 22/22 bài đạt. Tần số SCL đo trên netlist là 94,9 kHz và 314,5 kHz, lệch nhẹ so với RTL vì độ trễ của cell.</p>
 </section>
 
 <!-- 10 -->
@@ -817,8 +824,9 @@ pre{font-family:var(--mono); font-size:13.5px; background:var(--faint); padding:
   <thead><tr><th>Tiêu chí</th><th>Tình trạng</th></tr></thead>
   <tbody>
     <tr><td>RTL qua lint không còn cảnh báo chưa giải thích; Yosys tổng hợp được, không có latch hay hai nguồn lái</td><td class="ok">Đạt</td></tr>
-    <tr><td>Toàn bộ bài kiểm tra đạt trên RTL và trên netlist</td><td class="ok">Đạt: 20/20 cả hai</td></tr>
-    <tr><td>Nhật ký giao dịch RTL và GLS khớp nhau</td><td class="part">Một phần: cùng 20 bài tự kiểm, cùng dữ liệu đọc ghi và cùng cờ; chưa so nhật ký từng giao dịch</td></tr>
+    <tr><td>Toàn bộ bài kiểm tra đạt trên RTL và trên netlist</td><td class="ok">Đạt: 22/22 cả hai</td></tr>
+    <tr><td>Mọi cổng có ràng buộc timing; STA đạt setup, hold, recovery, removal ở ba góc tại 50 MHz</td><td class="ok">Đạt: mục 9 và <a href="rang_buoc_timing.html">rang_buoc_timing.html</a></td></tr>
+    <tr><td>Nhật ký giao dịch RTL và GLS khớp nhau</td><td class="part">Một phần: cùng 22 bài tự kiểm, cùng dữ liệu đọc ghi và cùng cờ; chưa so nhật ký từng giao dịch</td></tr>
     <tr><td>Có bảng truy vết yêu cầu tới bài kiểm tra, báo cáo tổng hợp, và phần bàn về khoảng cách với một IP đạt chuẩn</td><td class="ok">Đạt: mục 2, mục 9 và mục 11</td></tr>
   </tbody>
 </table></div>
@@ -842,6 +850,7 @@ pre{font-family:var(--mono); font-size:13.5px; background:var(--faint); padding:
     <tr><td>Chỉ có gỡ mức 1 (9 lần thử STOP).</td><td>Target treo theo kiểu không nhả SDA dù có thêm xung clock.</td><td>Gỡ mức 2: giữ SCL thấp 35 ms để target tự reset giao diện.</td></tr>
     <tr><td>STOP không làm SDA lên được thì báo <code>ARB_LOST</code>, theo bản nháp.</td><td>Trên bo chỉ có một master, trường hợp này thực ra là SDA bị target giữ, không phải thua phân xử.</td><td>Mã lỗi riêng cho lỗi bus và SDA kẹt.</td></tr>
     <tr><td>Tỉ lệ SCL 50% cố định.</td><td>Fast-mode chỉ khoảng 380 kHz danh định, 316 kHz đo được.</td><td>Thời gian SCL thấp, SCL cao và giữ dữ liệu đặt riêng.</td></tr>
+    <tr><td>STOP chỉ được nhận ra nếu SDA lên trong 2 tick sau khi thả.</td><td>Bus rất chậm so với tick: với bus 300 ns ở 50 MHz cần <code>PRESCALE</code> ≥ 10, nếu không mọi STOP đều báo <code>ARB_LOST</code>. Các giá trị chuẩn 124 và 32 dư nhiều.</td><td>Thời gian SCL và khoảng nghỉ đặt riêng, nên đặt được khoảng nghỉ dài hơn mà không đổi tần số SCL.</td></tr>
     <tr><td>Không gỡ được SCL kẹt.</td><td>Target treo trong lúc kéo dãn.</td><td>Không bản nào làm được; đây là giới hạn của chính giao thức I2C.</td></tr>
   </tbody>
 </table></div>
@@ -855,7 +864,7 @@ pre{font-family:var(--mono); font-size:13.5px; background:var(--faint); padding:
     <tr><td><code>STATUS</code> reset bằng 0 trong bảng, nhưng có hai bit phản ánh mức dây</td><td>Đọc ra 0x18 sau reset vì hai dây đang cao</td></tr>
     <tr><td>Lệnh <code>WR</code>, <code>RD</code>, <code>STO</code> khi lõi chưa phát START</td><td>Từ chối với <code>CMD_REJ</code>, vì gửi bit lên bus rảnh không có ý nghĩa</td></tr>
     <tr><td>Thời điểm đổi SDA khi ghi bit</td><td>1 tick sau khi SCL xuống, để có thời gian giữ dữ liệu</td></tr>
-    <tr><td>Lúc nào đọc SDA để biết STOP thành công</td><td>Ở giữa khoảng nghỉ sau STOP. Đọc ở cuối khoảng nghỉ thì một master nhanh hơn có thể đã phát START hợp lệ, làm lõi tưởng STOP hỏng; lỗi này đã xuất hiện ở TC-19 và đã sửa</td></tr>
+    <tr><td>Lúc nào đọc SDA để biết STOP thành công</td><td>Suốt khoảng nghỉ sau STOP: thấy SDA lên một lần là đủ. Đọc một lần ở cuối thì một master nhanh hơn có thể đã phát START hợp lệ, làm lõi tưởng STOP hỏng (gặp ở TC-19); đọc một lần ở giữa thì bus lên chậm cũng làm lõi tưởng STOP hỏng (gặp ở TC-21). Cả hai đã sửa</td></tr>
     <tr><td><code>BUS_BUSY</code> sau một giao dịch bị bỏ dở không có STOP</td><td>Hết bận khi hai dây cùng cao liền 50 µs (tham số <code>IDLE_CYC</code>)</td></tr>
   </tbody>
 </table></div>
@@ -871,7 +880,7 @@ pre{font-family:var(--mono); font-size:13.5px; background:var(--faint); padding:
 <!-- 12 -->
 <section id="s12">
 <h2><span class="n">12</span>Cải tiến so với bản nháp</h2>
-<p>Bốn sửa nhỏ dưới đây <strong>đã có trong RTL từ bản 0.3</strong>. Mỗi sửa gỡ một điểm yếu mà không thêm FIFO hay khối mới, nên lõi vẫn là bản tối giản. Cả bốn đều lệch khỏi bản nháp v0.1 ở một chỗ cụ thể; các mục 5, 6 và 8 đã được cập nhật theo, và toàn bộ kiểm chứng đã chạy lại.</p>
+<p>Bốn sửa nhỏ 12.1 tới 12.4 <strong>đã có trong RTL từ bản 0.3</strong>; mục 12.5 là sửa lỗi ngày 05/12/2026. Mỗi sửa gỡ một điểm yếu mà không thêm FIFO hay khối mới, nên lõi vẫn là bản tối giản. Cả bốn đều lệch khỏi bản nháp v0.1 ở một chỗ cụ thể; các mục 5, 6 và 8 đã được cập nhật theo, và toàn bộ kiểm chứng đã chạy lại.</p>
 
 <h3><span class="n">12.1</span>Tự phát STOP khi gặp NACK</h3>
 <p><strong>Bản 0.2:</strong> khi lệnh <code>WR</code> nhận NACK mà không có <code>STO</code>, lõi chỉ bật cờ và vẫn giữ bus chờ phần mềm gửi STOP. <strong>Bản 0.3:</strong> khi <code>WR</code> nhận NACK, lõi tự phát STOP, thả bus, rồi kết thúc lệnh với <code>DONE</code> và <code>NACK</code>. Phần mềm muốn thử lại thì ra lệnh <code>STA</code> mới.</p>
@@ -889,6 +898,10 @@ pre{font-family:var(--mono); font-size:13.5px; background:var(--faint); padding:
 <p><strong>Bản 0.2:</strong> lõi phát tối đa 9 xung với SDA thả nổi rồi mới phát một STOP. Nếu đúng lúc phát STOP mà target lại kéo SDA cho bit kế tiếp, STOP hỏng và lõi báo <code>REC_FAIL</code>, dù phát thêm xung có thể gỡ được. <strong>Bản 0.3:</strong> mỗi xung là một lần thử STOP: kéo SDA xuống khi SCL thấp, thả SDA khi SCL cao. Lõi dừng ngay khi SDA lên, vì lúc đó STOP đã thành công; hết 9 xung mà SDA vẫn thấp thì báo <code>REC_FAIL</code>.</p>
 <p><strong>Lợi:</strong> khi target nhả SDA là có STOP ngay, không còn trường hợp STOP hỏng sau khi phát xung. Bản đầy đủ đang làm theo cách này. <strong>Lệch bản nháp:</strong> mục 6.8 của bản nháp tách riêng "9 xung" và "STOP". <strong>Chi phí:</strong> bớt được một trạng thái của bộ điều khiển byte, và bộ tạo bit không cần loại "xung không kéo SDA" nữa.</p>
 
+<h3><span class="n">12.5</span>STOP thành công nếu SDA lên bất kỳ lúc nào trong khoảng nghỉ</h3>
+<p><strong>Trước:</strong> lõi đọc SDA đúng một lần, 1 tick sau khi thả SDA ở STOP. Nếu tick ngắn hơn thời gian dây lên cộng 5 chu kỳ của bộ đồng bộ và bộ lọc, lõi đọc thấy SDA còn thấp và báo <code>ARB_LOST</code>, dù STOP đã đúng. Bài TC-21 gặp lỗi này ở <code>PRESCALE</code> 4 với bus 300 ns; ở 100 kHz và 400 kHz lỗi không lộ vì tick đủ dài. <strong>Sau:</strong> trong suốt khoảng nghỉ 2 tick, thấy SDA lên dù chỉ một lần thì STOP được tính là thành công. Điều kiện vì vậy nới gấp đôi: với bus 300 ns ở 50 MHz, <code>PRESCALE</code> ≥ 10 thay vì ≥ 20.</p>
+<p><strong>Lợi:</strong> kết quả STOP không còn phụ thuộc vào đúng thời điểm lấy mẫu; một master khác phát START ngay sau STOP cũng không làm lõi hiểu nhầm. Cách này dùng chung cho lần thử STOP khi gỡ bus. <strong>Chi phí:</strong> âm, netlist bớt 24 cell vì bỏ được phép so sánh với nửa khoảng nghỉ. Cùng đợt này, giá trị reset của <code>TIMEOUT</code> được chặn trên bởi độ rộng thanh ghi, để tham số <code>TIMEOUT_W</code> &lt; 20 không làm nó thành 0; ở cấu hình 24 bit giá trị reset không đổi.</p>
+
 <div class="tbl"><table>
   <thead><tr><th>Cải tiến</th><th>Gỡ được điểm yếu</th><th>Chi phí</th><th>Bài kiểm tra đã sửa hoặc thêm</th></tr></thead>
   <tbody>
@@ -896,16 +909,20 @@ pre{font-family:var(--mono); font-size:13.5px; background:var(--faint); padding:
     <tr><td>12.2 Không tắt timeout</td><td>Chờ vô hạn khi <code>TIMEOUT</code> = 0</td><td>Một phép so sánh</td><td>TC-15: ghi 0 vào <code>TIMEOUT</code>, đọc lại giá trị cũ</td></tr>
     <tr><td>12.3 Giới hạn giữ bus</td><td>CPU treo giữa giao dịch làm treo bus</td><td>25 flip-flop</td><td>Thêm TC-20: CPU ngừng sau byte địa chỉ; sau <code>TIMEOUT</code> bus được thả bằng STOP, cờ <code>TIMEOUT</code> bật</td></tr>
     <tr><td>12.4 Mỗi xung thử STOP</td><td>STOP hỏng khi gỡ bus</td><td>Bớt một trạng thái</td><td>TC-10, TC-11: số xung SCL giảm 1 (6 thành 5, 10 thành 9) vì không còn STOP riêng</td></tr>
+    <tr><td>12.5 Đọc SDA suốt khoảng nghỉ</td><td>STOP đúng bị báo <code>ARB_LOST</code> khi bus lên chậm so với tick</td><td>Bớt 24 cell</td><td>Thêm TC-21: STOP ở <code>PRESCALE</code> 12 trên bus 300 ns; lỗi cài thử M7 dựng lại cách cũ và bị bắt</td></tr>
   </tbody>
 </table></div>
-<p class="cap">Bảng 10. Tóm tắt bốn cải tiến. Đo sau tổng hợp: cả bốn cộng lại thêm 25 flip-flop và khoảng 12% diện tích (mục 9).</p>
+<p class="cap">Bảng 10. Tóm tắt các cải tiến. Đo sau tổng hợp: bốn cải tiến đầu cộng lại thêm 25 flip-flop và khoảng 12% diện tích (mục 9); sửa 12.5 làm diện tích giảm nhẹ.</p>
 <p>Các điểm yếu còn lại ở mục 11.2 vẫn là lý do để dùng bản đầy đủ chứ không sửa trong bản tối giản: lệnh cả giao dịch với FIFO, giám sát bus khi rảnh kèm ngắt, gỡ mức 2, và thời gian SCL thấp, cao đặt riêng. Thêm những thứ đó thì bản tối giản sẽ thành bản đầy đủ.</p>
 
 <h3>Chạy lại</h3>
-<pre>./sim/run.sh       # mô phỏng RTL, 20 bài
-./synth/run.sh     # tổng hợp Yosys
-./synth/sta.sh     # STA ba góc
-./synth/gls.sh     # 20 bài trên netlist</pre>
+<pre>tb/run_rtl.sh        # lint, mô phỏng RTL 22 bài, độ phủ chức năng
+tb/run_mutants.sh    # 9 lỗi cài thử
+tb/run_formal.sh     # chứng minh hình thức
+synth/run.sh         # tổng hợp Yosys theo ràng buộc
+synth/sta.sh         # STA ba góc theo synth/i2c_min.sdc
+synth/sweep.sh       # quét các giả định trong file ràng buộc
+synth/gls.sh         # 22 bài trên netlist</pre>
 </section>
 </main>
 </div>

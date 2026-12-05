@@ -1,0 +1,548 @@
+<title>Ràng buộc timing I2C tối giản</title>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Light theme only, by the team's request. Same tokens as i2c_min.html. */
+:root{
+  color-scheme: light;
+  --paper:#FBFCFC; --ink:#18222D; --ink2:#3A4754; --muted:#67737F; --rule:#D3DAE0; --faint:#EEF2F5;
+  --accent:#1D5296; --accent-soft:#E7EEF7; --sda:#A0561A; --sda-soft:#F6EBDF; --okc:#2D6A45;
+  --sans:"Be Vietnam Pro", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box}
+body{background:var(--paper); color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.7;
+  padding-inline:20px; padding-block:0 64px; -webkit-font-smoothing:antialiased}
+.wrap{max-width:1160px; margin:0 auto; display:grid; grid-template-columns:1fr; gap:40px}
+main{max-width:800px; min-width:0}
+@media (min-width:1100px){
+  .wrap{grid-template-columns:210px minmax(0,800px)}
+  nav.toc{position:sticky; top:calc(env(safe-area-inset-top, 0px) + 24px); align-self:start; max-height:calc(100vh - 48px); overflow:auto}
+}
+nav.toc{font-size:13.5px; line-height:1.5; padding-top:40px}
+nav.toc h2{font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:600; margin:0 0 10px}
+nav.toc ol{list-style:none; margin:0; padding:0; display:grid; gap:6px}
+nav.toc a{color:var(--ink2); text-decoration:none}
+nav.toc a:hover, nav.toc a:focus-visible{color:var(--accent); text-decoration:underline}
+nav.toc .n{display:inline-block; width:1.8em; color:var(--muted); font-variant-numeric:tabular-nums}
+
+header.title{padding-top:40px; padding-bottom:8px; border-bottom:1.5px solid var(--ink); margin-bottom:28px}
+.kicker{font-size:12px; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); font-weight:600; margin:0 0 10px}
+h1{font-size:clamp(28px,4.2vw,38px); line-height:1.2; font-weight:700; margin:0 0 10px; text-wrap:balance; letter-spacing:-.01em}
+.sub{font-size:17.5px; color:var(--ink2); margin:0 0 14px; max-width:62ch}
+.meta{font-size:13.5px; color:var(--muted); margin:0 0 14px}
+
+h2{font-size:23px; line-height:1.3; font-weight:700; margin:48px 0 12px; text-wrap:balance; scroll-margin-top:20px}
+h2 .n, h3 .n{color:var(--accent); font-variant-numeric:tabular-nums; margin-right:.5em}
+h3{font-size:18px; line-height:1.35; font-weight:600; margin:30px 0 8px; scroll-margin-top:20px; text-wrap:balance}
+p{margin:0 0 14px; max-width:70ch}
+ul, ol.steps{margin:0 0 16px; padding-left:1.3em; max-width:70ch}
+li{margin:4px 0}
+strong{font-weight:600}
+a{color:var(--accent)}
+code{font-family:var(--mono); font-size:.88em; background:var(--faint); padding:.05em .3em; border-radius:3px}
+
+.summary{border-left:3px solid var(--accent); background:var(--accent-soft); padding:16px 20px; margin:0 0 8px}
+.summary p{margin:0 0 10px}
+.summary p:last-child{margin:0}
+.note{border:1px solid var(--rule); padding:12px 16px; margin:0 0 16px; font-size:15px; color:var(--ink2); max-width:70ch}
+.note strong{color:var(--ink)}
+
+.tbl{overflow-x:auto; margin:6px 0 20px}
+table{border-collapse:collapse; width:100%; font-size:14.5px; line-height:1.55; border-top:1.5px solid var(--ink); border-bottom:1.5px solid var(--ink)}
+th{text-align:left; font-weight:600; font-size:13px; color:var(--ink2); padding:8px 10px; border-bottom:1px solid var(--ink); white-space:nowrap}
+th.num{text-align:right}
+td{padding:7px 10px; border-top:1px solid var(--faint); vertical-align:top}
+tr:first-child td{border-top:0}
+td.id, td.mono{font-family:var(--mono); font-size:13px; white-space:nowrap}
+td.num{font-variant-numeric:tabular-nums; white-space:nowrap; text-align:right}
+td.nw{white-space:nowrap}
+tr.grp td{font-weight:600; font-size:13px; color:var(--ink2); background:var(--faint); border-top:1px solid var(--rule)}
+.cap{font-size:13.5px; color:var(--muted); margin:-12px 0 20px; max-width:70ch}
+
+figure{margin:20px 0 26px}
+.fig{overflow-x:auto; border-top:1px solid var(--rule); border-bottom:1px solid var(--rule); padding:14px 0; background:#fff}
+.fig svg{display:block; margin:0 auto; max-width:100%; height:auto}
+figcaption{font-size:14px; color:var(--ink2); margin-top:10px; max-width:70ch}
+figcaption b{color:var(--ink); font-weight:600}
+pre{font-family:var(--mono); font-size:13px; background:var(--faint); padding:12px 16px; overflow-x:auto; margin:0 0 16px; line-height:1.6}
+pre .c{color:var(--muted)}
+.ok{color:var(--okc); font-weight:600}
+.warn{color:var(--sda); font-weight:600}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Mục lục">
+  <h2>Mục lục</h2>
+  <ol>
+    <li><a href="#s1"><span class="n">1</span>Giới thiệu</a></li>
+    <li><a href="#s2"><span class="n">2</span>Lõi trong chip</a></li>
+    <li><a href="#s3"><span class="n">3</span>Clock</a></li>
+    <li><a href="#s4"><span class="n">4</span>Môi trường ở chân</a></li>
+    <li><a href="#s5"><span class="n">5</span>Độ trễ từng nhóm chân</a></li>
+    <li><a href="#s6"><span class="n">6</span>Tổng hợp theo ràng buộc</a></li>
+    <li><a href="#s7"><span class="n">7</span>Kết quả STA</a></li>
+    <li><a href="#s8"><span class="n">8</span>Bàn giao, hạn chế</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="title">
+  <p class="kicker">Đồ án thiết kế vi mạch · Nhóm 3 · nhánh tối giản</p>
+  <h1>Ràng buộc timing của lõi I2C tối giản</h1>
+  <p class="sub">File SDC cho bước tổng hợp và phân tích timing tĩnh: mỗi con số lấy từ đâu, tính ra sao, và lõi đạt tới đâu ở ba góc công nghệ của sky130.</p>
+  <p class="meta">Tài liệu frontend · lõi bản 0.3 · 04/12/2026 · file <code>synth/i2c_min.sdc</code> · đặc tả ở <a href="i2c_min.html">i2c_min.html</a>, testbench ở <a href="testbench.html">testbench.html</a></p>
+</header>
+
+<div class="summary">
+  <p><strong>Tóm tắt.</strong> Ràng buộc timing cho công cụ biết lõi phải chạy ở tần số nào, và thời gian ở mỗi chân được chia với mạch bên ngoài ra sao. Thiếu nó, tổng hợp không biết tối ưu cho cái gì và STA (phân tích timing tĩnh) không có thước đo.</p>
+  <p>File <code>synth/i2c_min.sdc</code> ràng buộc đủ 86 bit cổng của lõi. Con số nào có nguồn thì lấy theo nguồn: đặc tả của lõi, chuẩn I2C, PDK sky130, thư viện cell và giá trị mặc định của OpenLane. Con số nào là giả định về hệ thống bên ngoài thì được quét, để chứng minh kết luận không đổi khi giả định thay đổi.</p>
+  <p>Kết quả ở 50 MHz: cả ba góc tt, ss, ff đều đạt. Setup còn dư ít nhất 4,27 ns ở góc ss, hold ít nhất 0,034 ns ở góc ff, recovery và removal của reset đều đạt, và không còn điểm nào thiếu ràng buộc. Netlist tổng hợp lại theo ràng buộc và theo danh sách cell của PDK có 1&nbsp;613 cell, 18&nbsp;061 µm²; GLS vẫn đạt 20/20 bài. Ba việc chỉ làm được sau layout được ghi ở mục 8 để bàn giao.</p>
+</div>
+
+<!-- 1 -->
+<section id="s1">
+<h2><span class="n">1</span>Giới thiệu</h2>
+<h3><span class="n">1.1</span>Ràng buộc timing để làm gì</h3>
+<p>Mạch đồng bộ chỉ đúng khi mọi tín hiệu tới flip-flop đúng hạn. Dữ liệu phải tới trước cạnh clock một khoảng gọi là setup, và phải đứng yên sau cạnh clock một khoảng gọi là hold. Công cụ STA tính thời gian trễ của từng đường trong netlist rồi so với hạn đó. Phần dư gọi là slack: dương là đạt, âm là vi phạm.</p>
+<p>STA tự tính được các đường nằm trọn trong lõi. Với các đường đi ra hay đi vào lõi, nó cần biết phần mạch bên ngoài đã dùng bao nhiêu thời gian, chân nào không đồng bộ với clock, clock chuẩn tới mức nào. File SDC (Synopsys Design Constraints, dạng văn bản chuẩn mà hầu hết công cụ đều đọc) chứa đúng những thông tin đó.</p>
+<p>Trong frontend, file SDC được dùng ở hai chỗ. Yosys và ABC dùng một phần của nó khi chọn cell và chèn buffer. OpenSTA dùng toàn bộ để kiểm netlist ở ba góc công nghệ. Sau đó GLS (mô phỏng mức cổng) chạy lại testbench trên chính netlist này để chắc chức năng không đổi.</p>
+
+<h3><span class="n">1.2</span>Thuật ngữ</h3>
+<div class="tbl"><table>
+  <thead><tr><th>Từ</th><th>Nghĩa trong tài liệu này</th></tr></thead>
+  <tbody>
+    <tr><td class="nw">STA</td><td>Phân tích timing tĩnh: tính trễ của mọi đường trong netlist mà không cần mô phỏng; ở đây dùng OpenSTA trong OpenROAD.</td></tr>
+    <tr><td class="nw">Góc tt, ss, ff</td><td>Ba bộ thông số của thư viện cell: điển hình (25 °C, 1,80 V), chậm (100 °C, 1,60 V) và nhanh (−40 °C, 1,95 V). Setup khó nhất ở ss, hold khó nhất ở ff.</td></tr>
+    <tr><td class="nw">Recovery, removal</td><td>Setup và hold của chân reset bất đồng bộ: reset phải được nhả đủ sớm trước cạnh clock và không quá sát sau cạnh clock.</td></tr>
+    <tr><td class="nw">Jitter</td><td>Độ dao động của chu kỳ clock từ nguồn: chu kỳ này có thể ngắn hơn chu kỳ trước một chút.</td></tr>
+    <tr><td class="nw">Skew</td><td>Độ lệch thời điểm cạnh clock tới hai flip-flop khác nhau, do cây clock không cân tuyệt đối.</td></tr>
+    <tr><td class="nw">CTS</td><td>Bước dựng cây clock (clock tree synthesis) trong layout. Trước CTS, clock được coi là lý tưởng.</td></tr>
+    <tr><td class="nw">Derate</td><td>Hệ số nhân lên trễ để tính sai lệch giữa các vùng trên cùng một chip (on-chip variation, OCV).</td></tr>
+    <tr><td class="nw">PDK</td><td>Bộ tài liệu công nghệ do xưởng cung cấp, ở đây là sky130A; gồm thư viện cell và cấu hình mặc định cho flow OpenLane.</td></tr>
+    <tr><td class="nw">Liberty</td><td>File <code>.lib</code> mô tả trễ, điện dung, giới hạn của từng cell ở một góc công nghệ.</td></tr>
+    <tr><td class="nw">DRV</td><td>Luật thiết kế về điện (design rule violation): sườn tín hiệu không quá chậm, mỗi net không quá nhiều tải, mỗi đầu ra không kéo quá nhiều điện dung.</td></tr>
+    <tr><td class="nw">Wire-load</td><td>Bảng ước lượng điện dung dây theo số tải của net, dùng khi chưa có layout.</td></tr>
+    <tr><td class="nw">False path</td><td>Đường được khai báo là không cần kiểm timing, vì về chức năng nó không bao giờ phải chạy kịp trong một chu kỳ.</td></tr>
+  </tbody>
+</table></div>
+
+<h3><span class="n">1.3</span>Cách chạy</h3>
+<div class="tbl"><table>
+  <thead><tr><th>Lệnh</th><th>Làm gì</th><th>Kết quả</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">./synth/run.sh</td><td>Tổng hợp RTL sang sky130_fd_sc_hd theo ràng buộc</td><td class="mono">synth/netlist/, reports/stat.rpt</td></tr>
+    <tr><td class="mono">./synth/sta.sh</td><td>STA ở ba góc theo <code>i2c_min.sdc</code></td><td class="mono">reports/sta_&lt;góc&gt;.rpt</td></tr>
+    <tr><td class="mono">./synth/sweep.sh</td><td>Đổi từng giả định trong SDC, chạy lại STA ba góc</td><td class="mono">reports/sweep.txt</td></tr>
+    <tr><td class="mono">./synth/gls.sh</td><td>Chạy cả 20 bài kiểm tra trên netlist</td><td class="mono">reports/gls.log</td></tr>
+  </tbody>
+</table></div>
+</section>
+
+<!-- 2 -->
+<section id="s2">
+<h2><span class="n">2</span>Lõi nằm ở đâu trong chip</h2>
+<p>Muốn ràng buộc chân của lõi thì phải hình dung bên kia chân là gì. Lõi I2C là một khối IP gắn vào bus APB của vi điều khiển: CPU ghi và đọc thanh ghi qua cầu APB, reset đến từ bộ đồng bộ reset của hệ thống, ngắt đi tới bộ điều khiển ngắt, còn hai dây I2C đi qua pad open-drain ra bo mạch. Tất cả phần phía chip chạy chung clock <code>pclk</code>; chỉ bus I2C là không đồng bộ.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 760 336" width="760" font-family="Be Vietnam Pro, Segoe UI, Roboto, Arial, sans-serif" font-size="12" role="img" aria-labelledby="f1t">
+  <title id="f1t">Bối cảnh của lõi: cầu APB, bộ đồng bộ reset, bộ điều khiển ngắt ở bên trái, pad open-drain và bus I2C ở bên phải, nguồn pclk ở trên</title>
+  <defs>
+    <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#18222D"/></marker>
+    <marker id="ar2b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1D5296"/></marker>
+  </defs>
+  <!-- clock -->
+  <rect x="300" y="10" width="160" height="38" rx="3" fill="#E7EEF7" stroke="#1D5296" stroke-width="1.2"/>
+  <text x="380" y="34" text-anchor="middle" font-weight="600" fill="#18222D">nguồn pclk 50 MHz</text>
+  <line x1="380" y1="48" x2="380" y2="78" stroke="#1D5296" stroke-width="1.6" marker-end="url(#ar2b)"/>
+  <text x="392" y="62" font-size="11" fill="#3A4754">lý tưởng, sườn 0,15 ns</text>
+  <text x="392" y="75" font-size="11" fill="#3A4754">bất định 0,25 / 0,20 ns</text>
+  <!-- core -->
+  <rect x="300" y="80" width="160" height="210" rx="3" fill="#fff" stroke="#18222D" stroke-width="1.8"/>
+  <text x="380" y="104" text-anchor="middle" font-size="12.5" font-family="IBM Plex Mono, monospace" font-weight="500" fill="#18222D">i2c_master_top</text>
+  <text x="380" y="122" text-anchor="middle" font-size="11" fill="#3A4754">lõi I2C tối giản</text>
+  <text x="380" y="170" text-anchor="middle" font-size="11" fill="#67737F">1 613 cell</text>
+  <text x="380" y="185" text-anchor="middle" font-size="11" fill="#67737F">263 flip-flop</text>
+  <rect x="396" y="222" width="56" height="30" rx="2" fill="#F6EBDF" stroke="#A0561A" stroke-width="1"/>
+  <text x="424" y="235" text-anchor="middle" font-size="10" fill="#18222D">2 flip-flop</text>
+  <text x="424" y="247" text-anchor="middle" font-size="10" fill="#18222D">đồng bộ</text>
+  <text x="380" y="280" text-anchor="middle" font-size="10.5" font-family="IBM Plex Mono, monospace" fill="#67737F">scl_o = sda_o = 0</text>
+  <!-- left side -->
+  <rect x="16" y="80" width="160" height="80" rx="3" fill="#fff" stroke="#18222D" stroke-width="1.2"/>
+  <text x="96" y="106" text-anchor="middle" font-weight="600" fill="#18222D">cầu APB</text>
+  <text x="96" y="124" text-anchor="middle" font-size="11" fill="#3A4754">flip-flop sky130</text>
+  <text x="96" y="140" text-anchor="middle" font-size="11" fill="#3A4754">chạy cùng pclk</text>
+  <line x1="176" y1="104" x2="298" y2="104" stroke="#18222D" stroke-width="1.3" marker-end="url(#ar2)"/>
+  <text x="237" y="98" text-anchor="middle" font-size="11" fill="#18222D">APB vào</text>
+  <text x="237" y="118" text-anchor="middle" font-size="11" fill="#3A4754">0,20 … 6 ns</text>
+  <line x1="300" y1="140" x2="178" y2="140" stroke="#18222D" stroke-width="1.3" marker-end="url(#ar2)"/>
+  <text x="237" y="134" text-anchor="middle" font-size="11" fill="#18222D">APB ra</text>
+  <text x="237" y="154" text-anchor="middle" font-size="11" fill="#3A4754">0 … 6 ns</text>
+  <rect x="16" y="180" width="160" height="44" rx="3" fill="#fff" stroke="#18222D" stroke-width="1.2"/>
+  <text x="96" y="206" text-anchor="middle" font-weight="600" fill="#18222D">bộ đồng bộ reset</text>
+  <line x1="176" y1="202" x2="298" y2="202" stroke="#18222D" stroke-width="1.3" marker-end="url(#ar2)"/>
+  <text x="237" y="196" text-anchor="middle" font-size="11" font-family="IBM Plex Mono, monospace" fill="#18222D">presetn</text>
+  <text x="237" y="216" text-anchor="middle" font-size="11" fill="#3A4754">0,20 … 6 ns</text>
+  <rect x="16" y="244" width="160" height="44" rx="3" fill="#fff" stroke="#18222D" stroke-width="1.2"/>
+  <text x="96" y="270" text-anchor="middle" font-weight="600" fill="#18222D">bộ điều khiển ngắt</text>
+  <line x1="300" y1="266" x2="178" y2="266" stroke="#18222D" stroke-width="1.3" marker-end="url(#ar2)"/>
+  <text x="237" y="260" text-anchor="middle" font-size="11" font-family="IBM Plex Mono, monospace" fill="#18222D">irq</text>
+  <text x="237" y="280" text-anchor="middle" font-size="11" fill="#3A4754">0 … 6 ns</text>
+  <!-- right side -->
+  <rect x="584" y="80" width="160" height="210" rx="3" fill="#fff" stroke="#18222D" stroke-width="1.2"/>
+  <text x="664" y="106" text-anchor="middle" font-weight="600" fill="#18222D">pad open-drain</text>
+  <text x="664" y="124" text-anchor="middle" font-size="11" fill="#3A4754">và bus I2C trên bo</text>
+  <text x="664" y="140" text-anchor="middle" font-size="11" fill="#3A4754">điện trở kéo lên</text>
+  <line x1="460" y1="124" x2="582" y2="124" stroke="#18222D" stroke-width="1.3" marker-end="url(#ar2)"/>
+  <text x="521" y="118" text-anchor="middle" font-size="11" font-family="IBM Plex Mono, monospace" fill="#18222D">scl_oe, sda_oe</text>
+  <text x="521" y="138" text-anchor="middle" font-size="11" fill="#3A4754">≤ 1 chu kỳ</text>
+  <line x1="584" y1="237" x2="454" y2="237" stroke="#A0561A" stroke-width="1.3" marker-end="url(#ar2)"/>
+  <text x="518" y="231" text-anchor="middle" font-size="11" font-family="IBM Plex Mono, monospace" fill="#18222D">scl_i, sda_i</text>
+  <text x="518" y="251" text-anchor="middle" font-size="11" fill="#A0561A">không đồng bộ</text>
+  <!-- footnote -->
+  <text x="380" y="322" text-anchor="middle" font-size="11" fill="#3A4754">Mọi chân vào trừ pclk do một inv_2 kéo · mọi chân ra kéo tải 33,442 fF · điện dung dây theo bảng wire-load Small</text>
+</svg>
+</div>
+<figcaption><b>Hình 1.</b> Bối cảnh mà file SDC mô tả. Con số dưới mỗi mũi tên là độ trễ bên ngoài, nhỏ nhất và lớn nhất, tính từ cạnh lên của pclk. Hai chân I2C vào không đồng bộ nên đi qua hai flip-flop đồng bộ trước khi được dùng.</figcaption>
+</figure>
+
+<div class="tbl"><table>
+  <thead><tr><th>Cổng</th><th class="num">Bit</th><th>Nhóm</th><th>Ràng buộc</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">pclk</td><td class="num">1</td><td>Clock</td><td>Chu kỳ 20 ns (mục 3)</td></tr>
+    <tr><td class="mono">presetn</td><td class="num">1</td><td>Reset</td><td>Vào 0,20…6 ns; kiểm recovery, removal (mục 5.2)</td></tr>
+    <tr><td class="mono">psel, penable, pwrite, paddr, pwdata</td><td class="num">43</td><td>APB vào</td><td>Vào 0,20…6 ns (mục 5.1)</td></tr>
+    <tr><td class="mono">prdata, pready, pslverr</td><td class="num">34</td><td>APB ra</td><td>Ra 0…6 ns (mục 5.1)</td></tr>
+    <tr><td class="mono">irq</td><td class="num">1</td><td>Ngắt</td><td>Ra 0…6 ns (mục 5.3)</td></tr>
+    <tr><td class="mono">scl_i, sda_i</td><td class="num">2</td><td>I2C vào</td><td>Không đồng bộ: dây tới flip-flop đầu ≤ 20 ns, không kiểm hold (mục 5.4)</td></tr>
+    <tr><td class="mono">scl_oe, sda_oe, scl_o, sda_o</td><td class="num">4</td><td>I2C ra</td><td>Từ flip-flop tới chân ≤ 1 chu kỳ, không kiểm hold (mục 5.5)</td></tr>
+  </tbody>
+</table></div>
+<p class="cap">Bảng 1. Đủ 86 bit cổng, chia thành bảy nhóm. <code>pready</code>, <code>pslverr</code>, <code>scl_o</code>, <code>sda_o</code> là hằng số nên không có đường timing, nhưng vẫn được ràng buộc để không cổng nào bị bỏ sót.</p>
+</section>
+
+<!-- 3 -->
+<section id="s3">
+<h2><span class="n">3</span>Clock</h2>
+<h3><span class="n">3.1</span>Chu kỳ 20 ns</h3>
+<p>Đặc tả chọn pclk 50 MHz làm tham chiếu: giá trị reset <code>PRESCALE</code> = 124 cho SCL 100 kHz ở 50 MHz, và <code>TIMEOUT</code> = 1&nbsp;000&nbsp;000 chu kỳ là 20 ms. Vì vậy clock được khai báo với chu kỳ 20 ns trên cổng <code>pclk</code>. Lõi chỉ có một miền clock, nên đây là clock duy nhất trong file.</p>
+
+<h3><span class="n">3.2</span>Clock lý tưởng, sườn 0,15 ns</h3>
+<p>Trước layout chưa có cây clock, nên clock được coi là lý tưởng: cạnh clock tới mọi flip-flop cùng lúc. Để trễ của flip-flop không bị tính với một cạnh clock dốc đứng phi thực tế, sườn clock được đặt 0,15 ns, giá trị mặc định của OpenLane, flow mã nguồn mở thường dùng với PDK sky130.</p>
+
+<h3><span class="n">3.3</span>Độ bất định: 0,25 ns cho setup, 0,20 ns cho hold</h3>
+<p>Độ bất định là khoản thời gian trừ thẳng vào mọi phép kiểm, để dành cho những thứ chưa biết trước layout. Nó gồm hai phần: jitter của nguồn clock và skew của cây clock sẽ dựng sau này.</p>
+<p>Setup so dữ liệu phát ở một cạnh với cạnh kế tiếp. Nếu chu kỳ đó bị jitter làm ngắn đi thì setup khó hơn, nên setup chịu cả jitter lẫn skew. File dùng 0,25 ns, đúng giá trị mặc định của OpenLane cho bước tổng hợp.</p>
+<p>Hold so dữ liệu với chính cạnh clock vừa phát ra nó. Jitter dời cạnh đó như nhau ở cả flip-flop phát lẫn flip-flop nhận, nên triệt tiêu; chỉ còn skew. File dùng 0,20 ns, là mức skew mục tiêu 200 ps mà OpenLane từng đặt cho bước dựng cây clock. Mục 7.5 cho thấy điều gì xảy ra nếu dùng luôn 0,25 ns cho hold.</p>
+
+<h3><span class="n">3.4</span>Sai lệch trên chip: ±5%</h3>
+<p>Hai cổng cùng loại ở hai vùng khác nhau trên chip không nhanh như nhau. File nhân trễ với 1,05 khi tính đường muộn nhất và với 0,95 khi tính đường sớm nhất, theo mặc định 5% của OpenLane. Nhờ vậy một đường không thể vừa được tính nhanh để qua hold, vừa được tính chậm để qua setup một cách quá lạc quan.</p>
+</section>
+
+<!-- 4 -->
+<section id="s4">
+<h2><span class="n">4</span>Môi trường ở các chân</h2>
+<h3><span class="n">4.1</span>Mọi chân vào do một inv_2 kéo</h3>
+<p>Trễ của cổng đầu tiên trong lõi phụ thuộc sườn của tín hiệu vào, mà sườn đó do cell bên ngoài quyết định. File cấu hình OpenLane trong PDK sky130 chọn <code>sky130_fd_sc_hd__inv_2</code> làm cell kéo mọi chân vào; file SDC dùng đúng cell đó cho mọi chân trừ <code>pclk</code>. Nhờ vậy, chân nào nối tới nhiều tải trong lõi sẽ có sườn chậm như thật.</p>
+
+<h3><span class="n">4.2</span>Mọi chân ra kéo 33,442 fF</h3>
+<p>Ngược lại, trễ của cổng cuối trong lõi phụ thuộc tải bên ngoài. Cũng theo PDK, mỗi chân ra kéo 33,442 fF, bằng điện dung chân vào của một <code>inv_16</code>, tức một cổng vào khá lớn. Giá trị này rộng tay so với một cổng nhỏ của cầu APB.</p>
+
+<h3><span class="n">4.3</span>Điện dung dây trước layout</h3>
+<p>Khi chưa có layout, chưa ai biết dây dài bao nhiêu. Thư viện cell sky130 có sẵn bảng wire-load "Small" để ước lượng: net có n tải được coi là dài một độ dài tra bảng, mỗi micromet dây có 0,0142 fF. Net 4 tải dài khoảng 64 µm, thêm chừng 0,9 fF. Net reset có 263 tải dài khoảng 2&nbsp;234 µm, thêm 31,7 fF.</p>
+<p>So với điện dung chân của cell (khoảng 2 fF mỗi chân), dây ước lượng như vậy là nhỏ, đúng với một khối chỉ khoảng 18&nbsp;000 µm². Sau layout, phần này sẽ được thay bằng điện dung thật trích từ hình dạng dây.</p>
+</section>
+
+<!-- 5 -->
+<section id="s5">
+<h2><span class="n">5</span>Độ trễ ở từng nhóm chân</h2>
+<h3><span class="n">5.1</span>Bus APB</h3>
+<p>Theo chuẩn APB, cầu APB đặt <code>PSEL</code>, <code>PENABLE</code>, <code>PWRITE</code>, <code>PADDR</code>, <code>PWDATA</code> ở một cạnh lên của pclk, và lấy <code>PRDATA</code> ở cạnh lên cuối pha ACCESS. Cả hai phía đều là flip-flop chạy cùng clock với lõi, nên các chân APB là chân đồng bộ bình thường.</p>
+<p>Chuẩn APB không nói phần mạch bên ngoài dùng mất bao lâu, nên đây là một giả định chia ngân sách. File dành cho bên ngoài 30% chu kỳ, tức 6 ns, ở mỗi phía: tín hiệu vào tới chân lõi muộn nhất 6 ns sau cạnh clock, và tín hiệu ra phải tới chân lõi sớm hơn cạnh clock kế tiếp ít nhất 6 ns. Con số này chặt hơn mức 20% mặc định của OpenLane. Mục 7.5 cho thấy lõi chịu được tới 40%.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 760 262" width="760" font-family="Be Vietnam Pro, Segoe UI, Roboto, Arial, sans-serif" font-size="12" role="img" aria-labelledby="f2t">
+  <title id="f2t">Một chu kỳ 20 ns được chia cho bốn loại đường ở góc ss</title>
+  <!-- axis -->
+  <g font-size="11" fill="#67737F" text-anchor="middle">
+    <text x="168" y="26">0</text><text x="313" y="26">5</text><text x="458" y="26">10</text><text x="603" y="26">15</text><text x="748" y="26">20</text>
+  </g>
+  <g stroke="#D3DAE0" stroke-width="1">
+    <line x1="168" y1="32" x2="168" y2="226"/><line x1="313" y1="32" x2="313" y2="226"/><line x1="458" y1="32" x2="458" y2="226"/><line x1="603" y1="32" x2="603" y2="226"/><line x1="748" y1="32" x2="748" y2="226"/>
+  </g>
+  <!-- row labels -->
+  <g fill="#18222D">
+    <text x="8" y="56" font-weight="600">vào → flip-flop</text>
+    <text x="8" y="106" font-weight="600">flip-flop → ra</text>
+    <text x="8" y="156" font-weight="600">vào → ra</text>
+    <text x="8" y="206" font-weight="600">flip-flop → flip-flop</text>
+  </g>
+  <g fill="#67737F" font-size="10.5" font-family="IBM Plex Mono, monospace">
+    <text x="8" y="71">pwdata[2] → sh[0]</text>
+    <text x="8" y="121">state[1] → prdata[0]</text>
+    <text x="8" y="171">paddr[5] → prdata[3]</text>
+    <text x="8" y="221">presc[13] → cnt[16]</text>
+  </g>
+  <!-- row 1: in2reg -->
+  <rect x="168" y="44" width="174" height="28" fill="#E3E8EC" stroke="#B8C2CB" stroke-width="1"/>
+  <text x="255" y="62" text-anchor="middle" font-size="11" fill="#3A4754">ngoài 6</text>
+  <rect x="342" y="44" width="195.9" height="28" fill="#1D5296"/>
+  <text x="440" y="62" text-anchor="middle" font-size="11" fill="#fff">lõi 6,76</text>
+  <rect x="537.9" y="44.5" width="195.8" height="27" fill="#fff" stroke="#1D5296" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="635.8" y="62" text-anchor="middle" font-size="11" fill="#1D5296">dư 6,75</text>
+  <rect x="733.7" y="44" width="14.3" height="28" fill="#3A4754"/>
+  <!-- row 2: reg2out -->
+  <rect x="168" y="94" width="141.1" height="28" fill="#1D5296"/>
+  <text x="238.5" y="112" text-anchor="middle" font-size="11" fill="#fff">lõi 4,87</text>
+  <rect x="309.1" y="94.5" width="257.7" height="27" fill="#fff" stroke="#1D5296" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="438" y="112" text-anchor="middle" font-size="11" fill="#1D5296">dư 8,89</text>
+  <rect x="566.8" y="94" width="174" height="28" fill="#E3E8EC" stroke="#B8C2CB" stroke-width="1"/>
+  <text x="653.8" y="112" text-anchor="middle" font-size="11" fill="#3A4754">ngoài 6</text>
+  <rect x="740.8" y="94" width="7.2" height="28" fill="#3A4754"/>
+  <!-- row 3: in2out -->
+  <rect x="168" y="144" width="174" height="28" fill="#E3E8EC" stroke="#B8C2CB" stroke-width="1"/>
+  <text x="255" y="162" text-anchor="middle" font-size="11" fill="#3A4754">ngoài 6</text>
+  <rect x="342" y="144" width="101" height="28" fill="#1D5296"/>
+  <text x="392.5" y="162" text-anchor="middle" font-size="11" fill="#fff">lõi 3,48</text>
+  <rect x="443" y="144.5" width="123.7" height="27" fill="#fff" stroke="#1D5296" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="504.9" y="162" text-anchor="middle" font-size="11" fill="#1D5296">dư 4,27</text>
+  <rect x="566.7" y="144" width="174" height="28" fill="#E3E8EC" stroke="#B8C2CB" stroke-width="1"/>
+  <text x="653.7" y="162" text-anchor="middle" font-size="11" fill="#3A4754">ngoài 6</text>
+  <rect x="740.7" y="144" width="7.3" height="28" fill="#3A4754"/>
+  <!-- row 4: reg2reg -->
+  <rect x="168" y="194" width="386" height="28" fill="#1D5296"/>
+  <text x="361" y="212" text-anchor="middle" font-size="11" fill="#fff">lõi 13,31 (clock→Q 1,02 + 22 cổng)</text>
+  <rect x="554" y="194.5" width="179.6" height="27" fill="#fff" stroke="#1D5296" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="643.8" y="212" text-anchor="middle" font-size="11" fill="#1D5296">dư 6,19</text>
+  <rect x="733.6" y="194" width="14.4" height="28" fill="#3A4754"/>
+  <!-- legend -->
+  <g font-size="11" fill="#3A4754">
+    <rect x="168" y="240" width="14" height="11" fill="#E3E8EC" stroke="#B8C2CB"/><text x="188" y="250">ngoài lõi</text>
+    <rect x="262" y="240" width="14" height="11" fill="#1D5296"/><text x="282" y="250">trong lõi</text>
+    <rect x="356" y="240" width="14" height="11" fill="#fff" stroke="#1D5296" stroke-dasharray="3 2"/><text x="376" y="250">dư (slack)</text>
+    <rect x="456" y="240" width="14" height="11" fill="#3A4754"/><text x="476" y="250">setup của flip-flop và độ bất định 0,25 ns</text>
+  </g>
+</svg>
+</div>
+<figcaption><b>Hình 2.</b> Một chu kỳ 20 ns chia cho bốn loại đường, lấy đường tệ nhất của mỗi loại ở góc ss (chậm nhất). Mọi số tính bằng ns. Đường đi thẳng từ chân vào tới chân ra phải chừa 6 ns cho bên ngoài ở cả hai đầu nên còn ít chỗ nhất, nhưng phần trong lõi chỉ là bộ giải mã địa chỉ và bộ chọn dữ liệu đọc, 7 cổng.</figcaption>
+</figure>
+
+<p><strong>Độ trễ nhỏ nhất.</strong> Hold ở chân vào phụ thuộc tín hiệu bên ngoài đổi sớm nhất là bao lâu sau cạnh clock. Cầu APB là flip-flop sky130, nên tín hiệu không thể đổi sớm hơn thời gian clock→Q của flip-flop. Thời gian này được đo bằng chính OpenSTA với sườn clock 0,15 ns và tải nhẹ:</p>
+<div class="tbl"><table>
+  <thead><tr><th>Đại lượng</th><th class="num">ff</th><th class="num">tt</th><th class="num">ss</th></tr></thead>
+  <tbody>
+    <tr><td>Clock→Q nhỏ nhất, <code>dfxtp_1</code> và <code>dfxtp_2</code></td><td class="num">0,22 ns</td><td class="num">0,33 ns</td><td class="num">0,63 ns</td></tr>
+    <tr><td>Clock→Q nhỏ nhất, <code>dfrtp_2</code> (flip-flop có reset)</td><td class="num">0,24 ns</td><td class="num">0,38 ns</td><td class="num">0,73 ns</td></tr>
+    <tr><td>Thời gian hold của flip-flop trong lõi, theo liberty</td><td class="num">−0,02…0,01 ns</td><td class="num">−0,02…0,02 ns</td><td class="num">−0,05…0,02 ns</td></tr>
+  </tbody>
+</table></div>
+<p class="cap">Bảng 2. Số liệu của flip-flop sky130 dùng để chọn độ trễ nhỏ nhất.</p>
+<p>File SDC chỉ cho một giá trị dùng chung ba góc, nên lấy giá trị của góc nhanh nhất: 0,22 ns nhân 0,95 (derate sớm), làm tròn xuống 0,20 ns. Ở góc tt và ss, flip-flop thật còn chậm hơn, nên giả định này nghiêng về phía an toàn.</p>
+<p>Ở chân ra, flip-flop bên ngoài cần hold gần như bằng 0 (bảng 2), nên độ trễ ra nhỏ nhất là 0. Phép kiểm hold ở chân ra lúc này chỉ còn đòi tín hiệu ra không đổi sớm hơn độ bất định hold sau cạnh clock.</p>
+
+<h3><span class="n">5.2</span>Reset</h3>
+<p><code>presetn</code> được kéo xuống bất cứ lúc nào, nhưng được nhả theo cạnh pclk bởi bộ đồng bộ reset của hệ thống; đặc tả đã ghi giả định này ở mục 11.1. Vì vậy reset được ràng buộc như một chân APB vào: 0,20…6 ns. STA khi đó kiểm recovery và removal ở cả 263 flip-flop, vì tất cả đều có reset bất đồng bộ.</p>
+<p>Reset nối thẳng tới 263 chân reset mà chưa có buffer nào, nên trước layout nó là net chậm nhất của lõi. Đó là việc của bước dựng cây reset trong layout; mục 7.4 và mục 8 nói rõ hệ quả.</p>
+
+<h3><span class="n">5.3</span>Ngắt</h3>
+<p><code>irq</code> đi tới bộ điều khiển ngắt, được lấy mẫu ở cạnh pclk như <code>PRDATA</code>, nên dùng cùng ràng buộc ra 0…6 ns. <code>irq</code> chỉ được tạo từ đầu ra flip-flop (các cờ và bit cho phép), không phụ thuộc trực tiếp chân vào nào, nên nó là một đường flip-flop → ra bình thường.</p>
+
+<h3><span class="n">5.4</span>Chân I2C vào</h3>
+<p><code>scl_i</code>, <code>sda_i</code> là mức thật của hai dây bus, đổi bất cứ lúc nào so với pclk. Mỗi chân đi thẳng vào hai flip-flop đồng bộ nối tiếp trong <code>i2c_in_filt</code>. Flip-flop đầu có thể rơi vào trạng thái lơ lửng khi tín hiệu đổi sát cạnh clock; flip-flop thứ hai cho nó trọn một chu kỳ để ổn định. Không có setup hay hold nào để đáp ứng ở flip-flop đầu.</p>
+<p>Cách khai báo chuẩn là cho chân này một độ trễ vào hình thức, bỏ kiểm hold, và chỉ giới hạn đường từ chân tới flip-flop đầu không quá một chu kỳ (20 ns). Giới hạn này rất lỏng; nó chỉ nhắc layout đặt bộ đồng bộ gần chân, và giúp không điểm cuối nào bị bỏ trống ràng buộc.</p>
+<p>Sau hai flip-flop đồng bộ là bộ lọc gai: đầu ra chỉ đổi khi tín hiệu đã khác nó liền 3 chu kỳ, tức 60 ns, dài hơn mức 50 ns mà chuẩn I2C đòi thiết bị Fast-mode phải lọc. Đồng bộ cộng lọc làm lõi thấy cạnh SCL muộn khoảng 100 ns; độ trễ này chỉ làm tần số SCL thật thấp hơn danh định một chút, như đo ở TC-06.</p>
+
+<h3><span class="n">5.5</span>Chân I2C ra</h3>
+<p><code>scl_oe</code>, <code>sda_oe</code> điều khiển pad open-drain: 1 là kéo dây xuống, 0 là thả. Không flip-flop nào bên ngoài lấy mẫu chúng theo pclk, nên không có hold để kiểm. Điều cần bảo đảm là thứ tự và khoảng cách giữa cạnh SCL và cạnh SDA trên dây, mà những khoảng này do bộ đếm tick của lõi tạo ra, dài hàng trăm ns.</p>
+<p>Lõi luôn để SDA và SCL đổi cách nhau ít nhất một tick, tức ít nhất 5 chu kỳ pclk (100 ns) với <code>PRESCALE</code> nhỏ nhất. File chỉ đòi đường từ flip-flop tới chân không quá một chu kỳ (độ trễ ra 0, bỏ kiểm hold). Như vậy độ lệch giữa hai chân không thể vượt 20 ns, nhỏ hơn nhiều so với khoảng cách mà bộ đếm tạo ra. Bảng 3 tính phần dư so với chuẩn I2C ở hai tốc độ, trong trường hợp xấu nhất là dây lên chậm nhất mà chuẩn cho phép.</p>
+<div class="tbl"><table>
+  <thead><tr><th>Đại lượng</th><th class="num">Standard, <code>PRESCALE</code> 124</th><th class="num">Fast, <code>PRESCALE</code> 32</th><th class="num">Chuẩn yêu cầu</th></tr></thead>
+  <tbody>
+    <tr><td>Một tick = (<code>PRESCALE</code> + 1) × 20 ns</td><td class="num">2&nbsp;500 ns</td><td class="num">660 ns</td><td class="num"></td></tr>
+    <tr><td>Pha thấp danh định tLOW = 2 tick</td><td class="num">5&nbsp;000 ns</td><td class="num">1&nbsp;320 ns</td><td class="num">≥ 4&nbsp;700 / 1&nbsp;300 ns</td></tr>
+    <tr><td>SDA đổi sau khi SCL xuống (tHD;DAT) = 1 tick</td><td class="num">2&nbsp;500 ns</td><td class="num">660 ns</td><td class="num">≥ 0</td></tr>
+    <tr><td>Thời gian lên lớn nhất của dây tr</td><td class="num">1&nbsp;000 ns</td><td class="num">300 ns</td><td class="num">≤ 1&nbsp;000 / 300 ns</td></tr>
+    <tr><td>Setup dữ liệu xấu nhất tSU;DAT = 1 tick − tr</td><td class="num">1&nbsp;500 ns</td><td class="num">360 ns</td><td class="num">≥ 250 / 100 ns</td></tr>
+    <tr><td>Trừ thêm độ lệch 20 ns giữa hai chân ra</td><td class="num">1&nbsp;480 ns</td><td class="num">340 ns</td><td class="num">≥ 250 / 100 ns</td></tr>
+  </tbody>
+</table></div>
+<p class="cap">Bảng 3. Phần dư so với chuẩn I2C khi dây lên chậm nhất. <code>PRESCALE</code> 32 là giá trị nhỏ nhất vẫn giữ tLOW ≥ 1&nbsp;300 ns ở 50 MHz.</p>
+<p>Công thức tSU;DAT ở bảng 3 đến từ cách chuẩn đo: từ lúc SDA lên tới 70% điện áp tới lúc SCL lên tới 30%. Với dây kiểu RC có thời gian lên tr (đo từ 30% tới 70%), một dây vừa được thả cần 1,42 tr để tới 70% và 0,42 tr để tới 30%. SDA được thả sau 1 tick, SCL được thả sau 2 tick, nên tSU;DAT = (2 tick + 0,42 tr) − (1 tick + 1,42 tr) = 1 tick − tr. Cũng nhờ chờ 1 tick, SCL chắc chắn đã xuống dưới 30% (cạnh xuống tối đa 300 ns) trước khi SDA bắt đầu đổi, đúng như chuẩn yêu cầu.</p>
+<p><code>scl_o</code>, <code>sda_o</code> luôn bằng 0 vì pad open-drain chỉ cần biết kéo hay thả; chúng được ràng buộc cùng nhóm để bảng 1 không sót cổng nào.</p>
+
+<h3><span class="n">5.6</span>Luật thiết kế</h3>
+<ul>
+  <li><strong>Sườn tối đa 0,75 ns</strong> theo cấu hình OpenLane trong PDK, chặt hơn giới hạn 1,5 ns ghi trong liberty. Sườn chậm làm cổng sau chậm theo và tốn điện ở cả hai transistor.</li>
+  <li><strong>Mỗi net tối đa 10 tải</strong>, cũng theo PDK.</li>
+  <li><strong>Điện dung tối đa</strong> lấy theo từng chân trong liberty, không cần khai báo thêm.</li>
+</ul>
+
+<h3><span class="n">5.7</span>Toàn bộ file SDC</h3>
+<p>File thật có chú thích giải thích từng dòng; dưới đây là các lệnh, theo đúng thứ tự trong file.</p>
+<pre><span class="c"># 1. clock</span>
+create_clock -name pclk -period 20.000 [get_ports pclk]
+set_clock_uncertainty -setup 0.250 [get_clocks pclk]
+set_clock_uncertainty -hold  0.200 [get_clocks pclk]
+set_clock_transition  0.150 [get_clocks pclk]
+set_timing_derate -early 0.95
+set_timing_derate -late  1.05
+<span class="c"># 2. môi trường: in_ports = mọi chân vào trừ pclk</span>
+set_driving_cell -lib_cell sky130_fd_sc_hd__inv_2 -pin Y $in_ports
+set_load 0.033442 [all_outputs]
+set_wire_load_mode top
+set_wire_load_model -name Small
+<span class="c"># 3. APB, reset, irq</span>
+set apb_in  [get_ports {psel penable pwrite paddr[*] pwdata[*]}]
+set apb_out [get_ports {prdata[*] pready pslverr}]
+set_input_delay  -max 6.000 -clock pclk $apb_in
+set_input_delay  -min 0.200 -clock pclk $apb_in
+set_output_delay -max 6.000 -clock pclk $apb_out
+set_output_delay -min 0.000 -clock pclk $apb_out
+set_input_delay  -max 6.000 -clock pclk [get_ports presetn]
+set_input_delay  -min 0.200 -clock pclk [get_ports presetn]
+set_output_delay -max 6.000 -clock pclk [get_ports irq]
+set_output_delay -min 0.000 -clock pclk [get_ports irq]
+<span class="c"># 4. chân I2C</span>
+set_input_delay 0.000 -clock pclk [get_ports {scl_i sda_i}]
+set_max_delay   20.000 -from [get_ports {scl_i sda_i}]
+set_false_path  -hold  -from [get_ports {scl_i sda_i}]
+set i2c_out [get_ports {scl_oe sda_oe scl_o sda_o}]
+set_output_delay 0.000 -clock pclk $i2c_out
+set_false_path -hold -to $i2c_out
+<span class="c"># 5. luật thiết kế</span>
+set_max_transition 0.750 [current_design]
+set_max_fanout     10    [current_design]</pre>
+</section>
+
+<!-- 6 -->
+<section id="s6">
+<h2><span class="n">6</span>Tổng hợp theo ràng buộc</h2>
+<p>Trước đây Yosys tổng hợp chỉ với một mục tiêu trễ 20 ns. Bản mới đưa thêm cho ABC, bộ ánh xạ cell bên trong Yosys, cell kéo đầu vào và tải đầu ra lấy từ file SDC (file <code>synth/abc.constr</code>). Khi có hai thông tin này, ABC chạy thêm bước chèn buffer và chỉnh cỡ cell, giữ mỗi net không quá 10 tải, đúng giới hạn của PDK.</p>
+<p>Bản mới cũng làm đúng quy định của PDK về những cell không được dùng khi tổng hợp. PDK sky130 kèm hai danh sách mà OpenLane dùng để cắt bớt thư viện trước khi tổng hợp:</p>
+<ul>
+  <li><code>no_synth.cells</code>: buffer và inverter dành cho cây clock, cell trễ, latch, flip-flop có scan, và các cell cỡ 1 của hầu hết cổng logic lẫn flip-flop.</li>
+  <li><code>drc_exclude.cells</code>: các cell cỡ 0 và vài cell khác có lỗi luật layout.</li>
+</ul>
+<p>Netlist cũ dùng nhiều cell thuộc cả hai danh sách, kể cả sáu loại bị đánh dấu lỗi layout như <code>o21ai_0</code> và <code>xnor3_1</code>. Netlist mới không dùng cell nào trong hai danh sách. Ngoài ra nhóm loại thêm <code>buf_1</code>: ABC dùng nó để chia net 10 tải, và ở góc ss các net này có sườn 0,90 ns. Khi buộc ABC dùng <code>buf_2</code>, diện tích tăng 1,3% và số chân vượt sườn 0,75 ns ở góc ss giảm từ 122 xuống 4.</p>
+<div class="tbl"><table>
+  <thead><tr><th></th><th class="num">Bản cũ (03/12)</th><th class="num">Bản mới</th></tr></thead>
+  <tbody>
+    <tr><td>Cell</td><td class="num">1&nbsp;515</td><td class="num">1&nbsp;613</td></tr>
+    <tr><td>Flip-flop</td><td class="num">263 (cỡ 1)</td><td class="num">263 (cỡ 2)</td></tr>
+    <tr><td>Buffer chèn để chia tải</td><td class="num">0</td><td class="num">186 <code>buf_2</code></td></tr>
+    <tr><td>Diện tích cell</td><td class="num">14&nbsp;057 µm²</td><td class="num">18&nbsp;061 µm²</td></tr>
+    <tr><td>Cell PDK cấm dùng khi tổng hợp</td><td class="num">56 loại, gồm 6 loại lỗi layout</td><td class="num">0</td></tr>
+    <tr><td>Latch</td><td class="num">0</td><td class="num">0</td></tr>
+  </tbody>
+</table></div>
+<p class="cap">Bảng 4. Netlist trước và sau khi tổng hợp theo ràng buộc.</p>
+<p>Diện tích tăng 4&nbsp;004 µm², tức 28%. Khoảng 2&nbsp;770 µm² đến từ cổng logic cỡ 2 thay cho cỡ 1, 930 µm² từ 186 buffer, và 300 µm² từ flip-flop cỡ 2. Đây là cái giá của việc làm đúng quy định PDK; ở flow đầy đủ, bước tối ưu sau layout có thể thu nhỏ lại những cổng dư sức.</p>
+</section>
+
+<!-- 7 -->
+<section id="s7">
+<h2><span class="n">7</span>Kết quả STA</h2>
+<h3><span class="n">7.1</span>Mọi cổng và mọi điểm cuối đều có ràng buộc</h3>
+<p>Lệnh <code>check_setup -verbose</code> của OpenSTA không báo gì ở cả ba góc: không chân vào nào thiếu độ trễ vào, không chân ra nào thiếu độ trễ ra, không flip-flop nào thiếu clock, không vòng tổ hợp, không điểm cuối nào bị bỏ trống. Nghĩa là không có đường nào lọt khỏi phép kiểm mà không ai biết.</p>
+<p>Script STA còn kiểm hai điều về cấu trúc mà file SDC dựa vào:</p>
+<ul>
+  <li><code>scl_oe</code> và <code>sda_oe</code> do flip-flop <code>dfrtp_2</code> kéo thẳng, không qua cổng tổ hợp nào. Một gai trên chân này sẽ thành một cạnh giả trên bus open-drain, có thể bị target hiểu là START hay STOP.</li>
+  <li><code>scl_i</code> và <code>sda_i</code> mỗi chân chỉ nối tới một chân D của flip-flop <code>dfstp_2</code>, tức tầng đầu của bộ đồng bộ. Không có cổng nào đứng trước bộ đồng bộ.</li>
+</ul>
+
+<h3><span class="n">7.2</span>Slack từng nhóm đường</h3>
+<div class="tbl"><table>
+  <thead><tr><th>Nhóm đường</th><th class="num">tt setup</th><th class="num">tt hold</th><th class="num">ss setup</th><th class="num">ss hold</th><th class="num">ff setup</th><th class="num">ff hold</th></tr></thead>
+  <tbody>
+    <tr><td>Vào → flip-flop</td><td class="num">10,49</td><td class="num">0,234</td><td class="num">6,75</td><td class="num">0,464</td><td class="num">11,88</td><td class="num">0,161</td></tr>
+    <tr><td>Flip-flop → ra</td><td class="num">11,43</td><td class="num">0,368</td><td class="num">8,89</td><td class="num">0,892</td><td class="num">12,42</td><td class="num">0,170</td></tr>
+    <tr><td>Vào → ra</td><td class="num">6,01</td><td class="num">0,560</td><td class="num"><strong>4,27</strong></td><td class="num">1,022</td><td class="num">6,78</td><td class="num">0,367</td></tr>
+    <tr><td>Flip-flop → flip-flop</td><td class="num">13,28</td><td class="num">0,151</td><td class="num">6,19</td><td class="num">0,479</td><td class="num">15,74</td><td class="num"><strong>0,034</strong></td></tr>
+    <tr><td>Reset: recovery / removal</td><td class="num">9,42</td><td class="num">1,345</td><td class="num">6,84</td><td class="num">1,880</td><td class="num">10,57</td><td class="num">1,235</td></tr>
+  </tbody>
+</table></div>
+<p class="cap">Bảng 5. Slack nhỏ nhất của từng nhóm, tính bằng ns, ở 50 MHz. Mọi ô đều dương, tức <span class="ok">đạt</span>. Hai ô in đậm là slack nhỏ nhất của setup và của hold trên toàn lõi.</p>
+
+<h3><span class="n">7.3</span>Đường găng</h3>
+<p><strong>Setup, góc ss.</strong> Đường có slack nhỏ nhất đi từ chân <code>paddr[5]</code> qua bộ giải mã địa chỉ và bộ chọn dữ liệu đọc tới chân <code>prdata[3]</code>. Phần trong lõi chỉ 3,48 ns qua 7 cổng; nó găng vì phải chừa 6 ns cho bên ngoài ở cả hai đầu. Thực ra chuẩn APB giữ <code>PADDR</code> ổn định từ pha SETUP, tức hai chu kỳ trước khi lấy <code>PRDATA</code>, nên kiểm trong một chu kỳ là khắt khe hơn cần thiết.</p>
+<p>Đường dài nhất nằm trọn trong lõi đi từ thanh ghi <code>PRESCALE</code>, qua phép kẹp giá trị nhỏ nhất, phép cộng tạo DIV và các bộ so sánh, tới bộ đếm của bộ tạo bit: 13,31 ns ở góc ss. Từ đó, tần số tối đa ước lượng là khoảng 72 MHz ở góc ss, 149 MHz ở tt và 235 MHz ở ff. Đường này xuất phát từ một thanh ghi cấu hình chỉ đổi khi CPU ghi <code>PRESCALE</code>, nên nếu sau này cần chạy nhanh hơn thì có thể nới bằng ràng buộc nhiều chu kỳ, kèm quy định phần mềm chỉ ghi <code>PRESCALE</code> khi lõi rảnh.</p>
+<p><strong>Hold, góc ff.</strong> Slack nhỏ nhất là 0,034 ns, ở hai cặp flip-flop đồng bộ nối thẳng với nhau (<code>sync[0]</code> → <code>s</code> của SCL và của SDA). Không có cổng nào giữa hai flip-flop, nên phần dư chỉ là clock→Q của flip-flop đầu trừ thời gian hold và độ bất định 0,20 ns. Đây là dạng đường hold ngắn nhất có thể có, và sẽ được xem lại khi có cây clock thật (mục 8).</p>
+
+<h3><span class="n">7.4</span>Luật thiết kế</h3>
+<p>Ở góc tt và ff, vi phạm duy nhất là net reset <code>presetn</code>: 263 tải so với giới hạn 10, điện dung 0,98 pF so với 0,33 pF (tt) mà một <code>inv_2</code> được phép kéo, sườn 4,3 ns. Đây là net phải được chia thành cây buffer khi làm layout, giống như clock.</p>
+<p>Ở góc ss, ngoài <code>presetn</code> còn một net bên trong: đầu ra của một cổng <code>a2111oi_2</code> kéo 3 tải, sườn 0,82 ns so với mục tiêu 0,75 ns. Con số này vẫn dưới giới hạn 1,5 ns của liberty, nên bảng trễ của các cell vẫn dùng đúng, và mọi đường qua net này vẫn đạt setup với phần dư lớn.</p>
+
+<h3><span class="n">7.5</span>Độ nhạy với giả định</h3>
+<p>Script <code>sweep.sh</code> đổi từng con số giả định trong file SDC, giữ nguyên các con số khác, rồi chạy lại STA ở ba góc. Ô đầu là slack setup nhỏ nhất, ô sau là slack hold nhỏ nhất, tính bằng ns.</p>
+<div class="tbl"><table>
+  <thead><tr><th>Trường hợp</th><th class="num">tt</th><th class="num">ss</th><th class="num">ff</th></tr></thead>
+  <tbody>
+    <tr><td>Danh nghĩa (như file SDC)</td><td class="num">6,01 / 0,15</td><td class="num">4,27 / 0,46</td><td class="num">6,78 / 0,03</td></tr>
+    <tr class="grp"><td colspan="4">Ngân sách bên ngoài ở chân APB</td></tr>
+    <tr><td>20% chu kỳ (4 ns), như mặc định OpenLane</td><td class="num">10,01 / 0,15</td><td class="num">6,19 / 0,46</td><td class="num">10,78 / 0,03</td></tr>
+    <tr><td>40% chu kỳ (8 ns)</td><td class="num">2,01 / 0,15</td><td class="num">0,27 / 0,46</td><td class="num">2,78 / 0,03</td></tr>
+    <tr><td>45% chu kỳ (9 ns)</td><td class="num">0,01 / 0,15</td><td class="num"><span class="warn">−1,73</span> / 0,46</td><td class="num">0,78 / 0,03</td></tr>
+    <tr class="grp"><td colspan="4">Clock</td></tr>
+    <tr><td>Độ bất định setup 0,5 ns</td><td class="num">5,76 / 0,15</td><td class="num">4,02 / 0,46</td><td class="num">6,53 / 0,03</td></tr>
+    <tr><td>Độ bất định setup 1,0 ns</td><td class="num">5,26 / 0,15</td><td class="num">3,52 / 0,46</td><td class="num">6,03 / 0,03</td></tr>
+    <tr><td>Độ bất định hold 0,25 ns (bằng setup)</td><td class="num">6,01 / 0,10</td><td class="num">4,27 / 0,41</td><td class="num">6,78 / <span class="warn">−0,02</span></td></tr>
+    <tr><td>Sai lệch trên chip ±10%</td><td class="num">5,93 / 0,13</td><td class="num">4,10 / 0,44</td><td class="num">6,73 / 0,02</td></tr>
+    <tr class="grp"><td colspan="4">Độ trễ vào nhỏ nhất</td></tr>
+    <tr><td>0 thay cho 0,20 ns</td><td class="num">6,01 / 0,03</td><td class="num">4,27 / 0,26</td><td class="num">6,78 / <span class="warn">−0,04</span></td></tr>
+  </tbody>
+</table></div>
+<p class="cap">Bảng 6. Kết quả <code>./synth/sweep.sh</code>. Ô âm là vi phạm.</p>
+<ul>
+  <li><strong>Setup không nhạy với giả định.</strong> Lõi vẫn đạt khi bên ngoài dùng tới 40% chu kỳ ở mỗi phía, và khi độ bất định setup tăng gấp bốn lên 1 ns. Chỉ khi bên ngoài dùng tới 45% thì đường vào → ra ở góc ss mới hụt.</li>
+  <li><strong>Hold ở góc ff nhạy với hai giả định.</strong> Nếu tính cả jitter vào hold (0,25 ns) thì hai cặp flip-flop đồng bộ thiếu 0,02 ns; nếu cho tín hiệu APB đổi ngay tại cạnh clock (0 ns) thì vài đường APB vào thiếu 0,04 ns. Cả hai giả định đều bi quan hơn thực tế (mục 3.3 và 5.1), và cả hai mức thiếu đều nhỏ hơn một cổng đệm; layout xử lý loại này bằng cách chèn buffer giữ hold.</li>
+</ul>
+
+<h3><span class="n">7.6</span>So với bản ràng buộc tạm trước đây</h3>
+<div class="tbl"><table>
+  <thead><tr><th>Mục</th><th>Bản tạm (03/12)</th><th>Bản mới</th></tr></thead>
+  <tbody>
+    <tr><td>Nơi khai báo</td><td>Viết lẫn trong script STA</td><td>File riêng <code>i2c_min.sdc</code>, phần liên quan đưa cả vào tổng hợp</td></tr>
+    <tr><td>Clock</td><td>Lý tưởng, không bất định</td><td>Sườn 0,15 ns, bất định 0,25 / 0,20 ns, sai lệch ±5%</td></tr>
+    <tr><td>Cell kéo, tải</td><td><code>buf_2</code>, 20 fF</td><td><code>inv_2</code>, 33,442 fF theo PDK</td></tr>
+    <tr><td>Điện dung dây</td><td>Không tính</td><td>Bảng wire-load Small</td></tr>
+    <tr><td>Độ trễ APB</td><td>6 ns cho cả lớn nhất lẫn nhỏ nhất</td><td>Lớn nhất 6 ns; nhỏ nhất 0,20 ns vào, 0 ra</td></tr>
+    <tr><td><code>presetn</code></td><td>Không ràng buộc, recovery và removal không được kiểm</td><td>Như chân APB vào; recovery, removal được kiểm</td></tr>
+    <tr><td><code>scl_i</code>, <code>sda_i</code></td><td>Coi như đồng bộ, trễ vào 6 ns</td><td>Không đồng bộ: ≤ 20 ns tới flip-flop đầu, không kiểm hold</td></tr>
+    <tr><td><code>scl_oe</code>, <code>sda_oe</code></td><td>Trễ ra 6 ns như chân APB</td><td>≤ 1 chu kỳ, không kiểm hold</td></tr>
+    <tr><td>Luật thiết kế</td><td>Không có</td><td>Sườn ≤ 0,75 ns, ≤ 10 tải mỗi net</td></tr>
+    <tr><td>Kiểm phủ ràng buộc</td><td>Không có</td><td><code>check_setup</code> sạch ở ba góc</td></tr>
+    <tr><td>Kết quả</td><td>Setup +4,18 ns (ss), hold +0,22 ns (ff)</td><td>Setup +4,27 ns (ss), hold +0,034 ns (ff)</td></tr>
+  </tbody>
+</table></div>
+<p class="cap">Bảng 7. Hai bản ràng buộc. Slack hold nhỏ đi vì bản mới trừ độ bất định 0,20 ns mà bản tạm bỏ qua; slack setup gần như không đổi dù bản mới khắt khe hơn, vì netlist mới dùng cell khỏe hơn.</p>
+
+<h3><span class="n">7.7</span>GLS trên netlist mới</h3>
+<p>Netlist mới được chạy lại cả 20 bài kiểm tra với hai bản sao trên cùng một bus. Kết quả: 20/20 bài đạt, 0 vi phạm giao thức, 111 lệnh đúng quy ước kết thúc. Tần số SCL đo trên netlist là 94,9 kHz và 314,5 kHz, như trước. Chi tiết ở mục 8 của <a href="testbench.html#s8">testbench.html</a>.</p>
+</section>
+
+<!-- 8 -->
+<section id="s8">
+<h2><span class="n">8</span>Bàn giao cho backend và hạn chế</h2>
+<p>Đồ án dừng ở frontend. Những điểm dưới đây không kiểm được khi chưa có layout; chúng được ghi lại để ai làm tiếp biết phải giữ điều gì.</p>
+<ul>
+  <li><strong>Cây clock.</strong> File SDC giả định skew không quá 0,20 ns. Nếu cây clock thật lệch hơn, hai cặp flip-flop đồng bộ ở góc ff sẽ thiếu hold và cần chèn buffer giữ hold.</li>
+  <li><strong>Cây reset.</strong> Trước layout, net <code>presetn</code> chưa có buffer nên rất chậm, và chính độ chậm đó giúp removal đạt. Nếu cây reset gần như không có trễ, removal sẽ thiếu 0,24 ns (ff), 0,38 ns (tt) và 0,71 ns (ss) với độ trễ vào nhỏ nhất 0,20 ns. Tính đúng theo từng góc, tức flip-flop của bộ đồng bộ reset có clock→Q 0,24 / 0,38 / 0,73 ns, phần thiếu còn khoảng 0,2 ns ở mọi góc, đúng bằng độ lệch clock giả định. Vì vậy cây reset phải có trễ ít nhất khoảng 0,2 ns, hoặc removal phải được sửa giống như hold.</li>
+  <li><strong>Luật thiết kế.</strong> <code>presetn</code> cần cây buffer; net <code>a2111oi_2</code> ở góc ss cần tăng cỡ cổng hoặc chia tải.</li>
+  <li><strong>Điện dung dây thật.</strong> Bảng wire-load chỉ là ước lượng; STA phải chạy lại với điện dung trích từ layout.</li>
+  <li><strong>GLS có trễ thật.</strong> GLS hiện dùng độ trễ đơn vị; khi có layout nên chạy lại với file trễ SDF.</li>
+  <li><strong>Giả định về hệ thống.</strong> Người tích hợp lõi vào chip phải xác nhận bốn điều: pclk 50 MHz, mạch bên ngoài dùng không quá 40% chu kỳ ở mỗi phía bus APB, reset được nhả đồng bộ với pclk, và <code>irq</code> được lấy mẫu theo pclk.</li>
+</ul>
+</section>
+
+<h3>Chạy lại</h3>
+<pre>./synth/run.sh     # tổng hợp theo ràng buộc
+./synth/sta.sh     # STA ba góc
+./synth/sweep.sh   # quét giả định
+./synth/gls.sh     # 20 bài trên netlist</pre>
+</main>
+</div>

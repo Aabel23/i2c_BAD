@@ -87,4 +87,48 @@ module i2c_master_top #(
         .clk(pclk), .rst_n(presetn), .en(flt_en), .din(scl_i), .dout(scl_f));
     i2c_in_filt #(.SYNC(SYNC_STAGES), .FILT(FILTER_DEPTH)) u_fsda (
         .clk(pclk), .rst_n(presetn), .en(flt_en), .din(sda_i), .dout(sda_f));
+
+`ifdef FORMAL
+    // Properties proved by SymbiYosys (tb/formal/i2c_min.sby) for every input
+    // sequence: APB, scl_i and sda_i are left completely free. Reset once at start.
+    reg f_past = 1'b0;
+    always @(posedge pclk) f_past <= 1'b1;
+    always @(*) assume (presetn == f_past);
+
+    wire [5:0] f_res = {ev_done, ev_arb, ev_tout, ev_stuck, ev_rdone, ev_rfail};
+    wire       f_end = ev_done | ev_arb | ev_tout | ev_rdone | ev_rfail;
+
+    always @(*) if (presetn) begin
+        // F2 idle without the bus: both lines released
+        if (!busy && !own) assert (!scl_oe && !sda_oe);
+        // F3 idle holding the bus (no STOP yet): SCL held low
+        if (!busy && own)  assert (scl_oe);
+        // F5 errors and recovery results leave both lines released
+        if (ev_arb || ev_tout || ev_rdone || ev_rfail || (ev_stuck && !busy))
+            assert (!scl_oe && !sda_oe);
+        // NACK only comes with DONE
+        if (ev_nack) assert (ev_done);
+    end
+
+    always @(posedge pclk) if (f_past && $past(presetn)) begin
+        // F1 EN = 0 or SOFT_RST releases both lines at the next clock
+        if ($past(srst)) assert (!scl_oe && !sda_oe);
+        // F4 a command that ends (not by srst) ends with exactly one result,
+        // and a result only appears when a command ends
+        if ($past(busy) && !busy && !$past(srst))
+            assert (f_res != 6'd0 && (f_res & (f_res - 6'd1)) == 6'd0);
+        if (f_end) assert ($past(busy) && !busy);
+        if (ev_stuck) assert ($past(busy));
+    end
+
+    // reachability: the error branches of F4 and F5 are not vacuous. DONE and
+    // REC_FAIL need a whole byte or nine STOP attempts (over 100 cycles even at
+    // the smallest tick), too deep for BMC here; TC-05 and TC-11 reach them
+    always @(posedge pclk) if (f_past) begin
+        cover (ev_arb);
+        cover (ev_tout);
+        cover (ev_stuck);
+        cover (ev_rdone);
+    end
+`endif
 endmodule

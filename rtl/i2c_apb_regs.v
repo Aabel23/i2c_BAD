@@ -3,8 +3,9 @@
 //   0x00 CTRL      RW   [0] EN  [1] FLT_EN  [2] SOFT_RST (self-clearing)  [3] AUTO_REC
 //   0x04 PRESCALE  RW   [15:0] tick = PRESCALE + 1 pclk cycles, values below
 //                       MIN_PRESCALE act as MIN_PRESCALE (reset 0x7C: 100 kHz at 50 MHz)
-//   0x08 TIMEOUT   RW   [23:0] pclk cycles (reset 1 000 000 = 20 ms). Writing 0 is
-//                       ignored, so every wait stays bounded (change from draft v0.1)
+//   0x08 TIMEOUT   RW   [23:0] pclk cycles (reset 1 000 000 = 20 ms, or all ones when
+//                       TW < 20). Writing 0 is ignored, so every wait stays bounded
+//                       (change from draft v0.1)
 //   0x0C TXDATA    RW   [7:0] byte to send
 //   0x10 RXDATA    RO   [7:0] last byte read
 //   0x14 CMD       WO   [0] STA [1] STO [2] WR [3] RD [4] NACK [5] RECOVER
@@ -12,7 +13,7 @@
 //   0x1C FLAGS     W1C  [0] DONE [1] NACK [2] ARB_LOST [3] TIMEOUT [4] BUS_STUCK
 //                       [5] REC_DONE [6] REC_FAIL [7] CMD_REJ
 //   0x20 INT_EN    RW   same layout as FLAGS; irq = |(FLAGS & INT_EN)
-//   0x24 VERSION   RO   0x0000_0002 (v0.2 of the IP: draft v0.1 plus the changes in docs 11.3)
+//   0x24 VERSION   RO   0x0000_0002 (draft v0.1 plus the changes in docs section 12)
 // A CMD write starts a command only when EN = 1, BUSY = 0 and the pattern is
 // legal: STA+WR[+STO], RECOVER, or (core already holds the bus) WR, WR+STO, RD,
 // RD+NACK, RD+NACK+STO, STO. Anything else is ignored and sets CMD_REJ.
@@ -52,6 +53,9 @@ module i2c_apb_regs #(
     input  wire          sda,
     input  wire [6:0]    ev          // {REC_FAIL, REC_DONE, BUS_STUCK, TIMEOUT, ARB_LOST, NACK, DONE}
 );
+    // 1 000 000 needs 20 bits; a narrower TIMEOUT starts at its largest value, never 0
+    localparam [TW-1:0] TOUT_RST = (TW >= 20) ? 1000000 : {TW{1'b1}};
+
     localparam A_CTRL = 4'd0, A_PRESC = 4'd1, A_TOUT = 4'd2, A_TXD = 4'd3, A_RXD = 4'd4,
                A_CMD = 4'd5, A_STAT = 4'd6, A_FLAGS = 4'd7, A_INTEN = 4'd8, A_VER = 4'd9;
 
@@ -86,7 +90,7 @@ module i2c_apb_regs #(
             auto_rec <= 1'b0;
             soft_rst <= 1'b0;
             presc    <= 'h7C;
-            tout     <= 'd1000000;
+            tout     <= TOUT_RST;
             txd      <= 8'd0;
             flags    <= 8'd0;
             int_en   <= 8'd0;

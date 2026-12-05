@@ -1,0 +1,35 @@
+OpenROAD 26Q4-290-g821ecb8cc7 
+Features included (+) or not (-): -GPU +GUI -Python
+This program is licensed under the BSD-3 license. See the LICENSE file for details.
+Components of this program may be licensed under more restrictive licenses which must be honored.
+[INFO ODB-0227] LEF file: /home/abel/eda/pdk/sky130A/libs.ref/sky130_fd_sc_hd/techlef/sky130_fd_sc_hd__nom.tlef, created 14 layers, 25 vias
+[WARNING ODB-0220] WARNING (LEFPARS-2008): NOWIREEXTENSIONATPIN statement is obsolete in version 5.6 or later.
+The NOWIREEXTENSIONATPIN statement will be ignored. See file /home/abel/eda/pdk/sky130A/libs.ref/sky130_fd_sc_hd/lef/sky130_fd_sc_hd.lef at line 2.
+
+[INFO ODB-0227] LEF file: /home/abel/eda/pdk/sky130A/libs.ref/sky130_fd_sc_hd/lef/sky130_fd_sc_hd.lef, created 437 library cells
+[WARNING EST-0027] no estimated parasitics. Using wire load models.
+Iteration |   Area    | Resized | Buffers | Nets repaired | Remaining
+---------------------------------------------------------------------
+        0 |     +0.0% |       0 |       0 |             0 |      1680
+    final |     +0.2% |       4 |       0 |             0 |         0
+---------------------------------------------------------------------
+[INFO RSZ-0034] Found 4 slew violations.
+[INFO RSZ-0039] Resized 4 instances.
+[INFO RSZ-0504] Runtime: 0.12s
+[WARNING EST-0027] no estimated parasitics. Using wire load models.
+[INFO RSZ-0046] Found 241 endpoints with hold violations.
+Iteration | Resized | Buffers | Cloned Gates |   Area   |   WNS   |   TNS   | Endpoint
+--------------------------------------------------------------------------------------
+        0 |       0 |       0 |            0 |    +0.0% |  -0.140 | -32.655 | _2615_/RESET_B
+    final |       0 |       3 |            0 |    +0.1% |   0.159 |   0.000 | _2722_/RESET_B
+--------------------------------------------------------------------------------------
+[INFO RSZ-0032] Inserted 3 hold buffers.
+[INFO RSZ-0506] Runtime: 0.11s
+Design area 18036 um^2 100% utilization.
+Cell type report:                       Count       Area
+  Buffer                                  216    1161.11
+  Timing Repair Buffer                      3      15.01
+  Inverter                                 70     262.75
+  Sequential cell                         263    6910.38
+  Multi-Input combinational cell         1072    9686.79
+  Total                                  1624   18036.05

@@ -1,0 +1,1386 @@
+% !TEX program = xelatex
+% Báo cáo đồ án: lõi I2C master tự gỡ bus (nhánh tối giản i2c_min, bản 0.3).
+% Biên dịch:  tectonic -X compile bao_cao.tex      (hoặc xelatex bao_cao.tex, chạy 2 lần)
+% Trên Overleaf: Menu > Compiler > XeLaTeX.
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ------------------------------------------------------------------ font, trang
+\usepackage{fontspec}
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
+  ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
+  ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmonofont{DejaVuSansMono}[Extension=.ttf,BoldFont=*-Bold,Scale=0.80]
+\usepackage[left=3cm,right=2cm,top=2.5cm,bottom=2.5cm,headheight=15pt]{geometry}
+\linespread{1.18}
+\setlength{\parskip}{0.35em}
+
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor,graphicx}
+\usepackage{booktabs,array,tabularx,xltabular,multirow,makecell}
+\usepackage{enumitem}
+\setlist{itemsep=0.15em,topsep=0.3em}
+\usepackage{titlesec,fancyhdr,etoolbox}
+\usepackage[font=small,labelfont=bf,labelsep=period,skip=6pt]{caption}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,shapes.geometric,
+  decorations.pathreplacing,backgrounds}
+\usepackage[colorlinks=true,linkcolor=acc,urlcolor=acc,citecolor=acc]{hyperref}
+
+\definecolor{acc}{HTML}{1F3F73}
+\definecolor{tgt}{HTML}{DDDDDD}
+\definecolor{shade}{HTML}{EEF2F8}
+
+% ------------------------------------------------------------------ tên tiếng Việt
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\listfigurename}{Danh mục hình}
+\renewcommand{\listtablename}{Danh mục bảng}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\chaptername}{Chương}
+\renewcommand{\appendixname}{Phụ lục}
+\renewcommand{\lstlistingname}{Đoạn mã}
+
+\titleformat{\chapter}[display]{\bfseries\centering}{\large\chaptertitlename~\thechapter}{0.3em}{\LARGE}
+\titlespacing*{\chapter}{0pt}{-10pt}{18pt}
+\titleformat{\section}{\bfseries\large}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\bfseries\normalsize}{\thesubsection}{0.6em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\small\nouppercase{\leftmark}}
+\fancyfoot[L]{\small Lõi I2C master tự gỡ bus -- Nhóm 3}
+\fancyfoot[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\chaptermark}[1]{\markboth{\chaptertitlename~\thechapter. #1}{}}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[L]{\small Lõi I2C master tự gỡ bus -- Nhóm 3}\fancyfoot[R]{\small\thepage}}
+
+% ------------------------------------------------------------------ mã nguồn
+\lstdefinelanguage{SVlog}[]{Verilog}{morekeywords={assert,assume,cover,logic,final}}
+\lstset{language=SVlog,basicstyle=\ttfamily\footnotesize,keywordstyle=\bfseries\color{acc},
+  commentstyle=\itshape\color{black!60},frame=lines,framesep=4pt,numbers=left,
+  numberstyle=\tiny\color{black!50},columns=fullflexible,keepspaces=true,
+  showstringspaces=false,upquote=true,captionpos=b,aboveskip=8pt,belowskip=6pt}
+
+% ------------------------------------------------------------------ tiện ích
+\newcommand{\sig}[1]{\texttt{\detokenize{#1}}}        % tên tín hiệu, thanh ghi, file
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.18}
+\tikzset{
+  >=Stealth,
+  blk/.style={draw,thick,rounded corners=2pt,align=center,inner sep=4pt,fill=white},
+  sm/.style={font=\scriptsize},
+}
+
+% ------------------------------------------------------------------ thông tin bìa
+% Điền tên trường, khoa, giảng viên và thành viên nếu cần; để trống thì bìa bỏ qua dòng đó.
+\newcommand{\truong}{}
+\newcommand{\khoa}{}
+\newcommand{\gvhd}{}
+\newcommand{\thanhvien}{}   % ví dụ: \begin{tabular}{ll} Nguyễn Văn A & 2021xxxx \\ \end{tabular}
+
+\begin{document}
+
+% =================================================================== BÌA
+\begin{titlepage}
+\centering
+\ifdefempty{\truong}{}{{\large\bfseries\truong\par}}
+\ifdefempty{\khoa}{}{{\large\khoa\par}}
+\vspace*{1.2cm}
+{\large ĐỒ ÁN THIẾT KẾ VI MẠCH\par}
+\vspace{0.4cm}
+\rule{0.75\textwidth}{0.6pt}\par
+\vspace{2.6cm}
+{\Huge\bfseries Lõi I2C master tự gỡ bus\par}
+\vspace{0.5cm}
+{\Large cho bo mạch quản lý pin\par}
+\vspace{1.4cm}
+{\large Đặc tả, thiết kế RTL, kiểm chứng và tổng hợp logic\par}
+\vspace{0.2cm}
+{\large Bản tối giản 0.3 \,·\, công nghệ SkyWater sky130, 50~MHz\par}
+\vfill
+{\Large\bfseries Nhóm 3\par}
+\ifdefempty{\thanhvien}{}{\vspace{0.4cm}\thanhvien\par}
+\ifdefempty{\gvhd}{}{\vspace{0.4cm}{\large Giảng viên hướng dẫn: \gvhd\par}}
+\vspace{1.8cm}
+{\large Tháng 12 năm 2026\par}
+\end{titlepage}
+
+% =================================================================== LỊCH SỬ, TÓM TẮT
+\pagenumbering{roman}
+\chapter*{Lịch sử phiên bản}
+\addcontentsline{toc}{chapter}{Lịch sử phiên bản}
+\begin{tabularx}{\textwidth}{@{}l l L@{}}
+\toprule
+Bản & Ngày & Nội dung \\
+\midrule
+0.1 & trước 03/12/2026 & Bản nháp đặc tả của nhóm: 16 yêu cầu FR-01 tới FR-16, 18 bài kiểm tra TC-01 tới TC-18. \\
+0.2 & 03/12/2026 & RTL tối giản theo bản nháp; thêm phân xử nhiều master và đồng bộ clock; testbench tự kiểm với hai lõi trên cùng một bus. \\
+0.3 & 03/12/2026 & Bốn cải tiến: tự phát STOP khi gặp NACK, không cho tắt timeout, giới hạn thời gian giữ bus chờ CPU, mỗi xung gỡ bus là một lần thử STOP. Thêm TC-19, TC-20. \\
+0.3 & 04/12/2026 & Ràng buộc timing cho mọi cổng, STA ba góc, đo độ phủ chức năng, cài thử lỗi. \\
+0.3 & 05/12/2026 & Sửa lần đọc SDA khi phát STOP; giá trị reset của \sig{TIMEOUT} theo độ rộng thanh ghi. Thêm TC-21, TC-22, độ phủ 62/62, kiểm chứng hình thức. Tổng hợp lại với cây buffer cho reset, sạch luật thiết kế ở ba góc; thêm công suất và tần số tối đa. Bản báo cáo này. \\
+\bottomrule
+\end{tabularx}
+
+\chapter*{Tóm tắt}
+\addcontentsline{toc}{chapter}{Tóm tắt}
+Báo cáo trình bày phần frontend của một lõi IP I2C master viết bằng Verilog, dùng để đọc IC đo pin BQ76952 và các thiết bị I2C khác trên bo mạch quản lý pin. Điểm trọng tâm của lõi là không bao giờ để bus I2C bị treo: mọi lần chờ đều có giới hạn thời gian, lõi tự phát hiện khi một thiết bị giữ dây SDA và tự gỡ bus bằng các lần thử STOP, tự thả bus khi gặp NACK hoặc khi phần mềm ngừng ra lệnh giữa giao dịch.
+
+Lõi gồm sáu module trên một miền clock, điều khiển qua mười thanh ghi APB, có đủ phân xử nhiều master và đồng bộ clock. Kiểm chứng gồm 22 bài kiểm tra tự kiểm chạy trên cả RTL lẫn netlist, bộ kiểm tra thời gian theo chuẩn I2C, độ phủ chức năng 62 trên 62 mục, 9 lỗi cài thử đều bị bắt, và năm tính chất về thả bus và kết thúc lệnh được chứng minh hình thức cho mọi chuỗi đầu vào. Trong lúc kiểm chứng, nhóm tìm và sửa một lỗi ở lần đọc SDA khi phát STOP.
+
+Tổng hợp bằng Yosys sang thư viện sky130\_fd\_sc\_hd cho 1\,624 cell, 263 flip-flop, 18\,036~µm². Phân tích timing tĩnh ở 50~MHz đạt setup, hold, recovery, removal và luật thiết kế ở cả ba góc công nghệ; tần số tối đa ở góc chậm là 63~MHz, công suất ước lượng ở góc điển hình là 0,98~mW.
+
+\vspace{0.6em}
+\noindent\textbf{Thuật ngữ và chữ viết tắt.}\par
+\begin{tabularx}{\textwidth}{@{}l L@{}}
+\toprule
+Từ & Nghĩa \\
+\midrule
+I2C & Inter-Integrated Circuit: bus nối tiếp hai dây SCL (clock) và SDA (dữ liệu). \\
+Master, target & Thiết bị khởi tạo giao dịch và phát SCL; thiết bị trả lời theo địa chỉ. \\
+ACK, NACK & Bit thứ chín sau mỗi byte: bên nhận kéo SDA thấp là ACK (đã nhận), để SDA cao là NACK. \\
+START, STOP, Sr & SDA xuống khi SCL cao; SDA lên khi SCL cao; START phát lại khi chưa có STOP (repeated START). \\
+APB & Advanced Peripheral Bus: bus thanh ghi đơn giản của ARM, dùng để CPU đọc ghi thanh ghi của lõi. \\
+BMS & Battery management system: bo mạch quản lý pin. \\
+RTL & Register-transfer level: mô tả mạch ở mức thanh ghi và logic giữa chúng. \\
+FSM & Finite state machine: máy trạng thái. \\
+Tick & Đơn vị thời gian của lõi, dài \sig{PRESCALE} + 1 chu kỳ pclk; một chu kỳ SCL gồm 4 tick. \\
+W1C & Write 1 to clear: ghi bit 1 vào thanh ghi cờ thì cờ đó về 0. \\
+STA & Static timing analysis: phân tích timing tĩnh, kiểm mọi đường mà không cần vector mô phỏng. \\
+GLS & Gate-level simulation: mô phỏng trên netlist gồm các cell thư viện. \\
+SDC & Synopsys Design Constraints: file ràng buộc timing. \\
+Góc tt, ss, ff & Tổ hợp công nghệ, điện áp, nhiệt độ: điển hình; chậm nhất (100~°C, 1,60~V); nhanh nhất (−40~°C, 1,95~V). \\
+Slack & Khoảng dư timing; dương là đạt. \\
+DRV & Design rule violation: vi phạm luật thiết kế về điện (độ dốc cạnh, điện dung, fanout). \\
+Recovery, removal & Hai kiểm tra của reset không đồng bộ: cạnh nhả reset phải đủ xa cạnh clock, trước và sau. \\
+BFM & Bus functional model: mô hình chức năng của bus trong testbench, đóng vai CPU. \\
+DUT & Device under test: khối được kiểm tra. \\
+\bottomrule
+\end{tabularx}
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+\cleardoublepage
+\pagenumbering{arabic}
+
+% =================================================================== 1
+\chapter{Giới thiệu}
+
+\section{Bus I2C}
+I2C (Inter-Integrated Circuit, bus giữa các vi mạch) là bus nối tiếp hai dây: dây SCL (serial clock) mang xung clock, dây SDA (serial data) mang dữ liệu. Mọi thiết bị nối vào bus có ngõ ra kiểu cực máng hở (open-drain): thiết bị chỉ có thể kéo dây xuống mức 0, còn mức 1 do điện trở kéo lên tạo ra. Vì vậy mỗi dây là một phép AND của mọi thiết bị: dây ở mức 0 khi bất kỳ ai kéo nó xuống, và chỉ ở mức 1 khi không ai kéo (Hình~\ref{fig:bus}).
+
+Thiết bị khởi tạo giao dịch và phát SCL gọi là master; thiết bị trả lời khi được gọi đúng địa chỉ gọi là target. Một bus có thể có nhiều master và nhiều target. Lõi trong báo cáo này hỗ trợ hai tốc độ thông dụng nhất của chuẩn: Standard-mode (100~kHz) và Fast-mode (tới 400~kHz).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small]
+  \draw[thick] (0.4,2.4) -- (2.6,2.4) node[right]{VDD};
+  \foreach \x/\y/\n in {1/0/sda, 1.8/-0.7/scl} {
+    \draw (\x,2.4) -- (\x,2.0);
+    \draw[fill=white] (\x-0.13,2.0) rectangle (\x+0.13,1.1);
+    \draw (\x,1.1) -- (\x,\y);
+    \fill (\x,\y) circle (1.6pt);
+  }
+  \node[sm,left] at (0.85,1.55) {$R_p$};
+  \node[sm,left] at (1.65,1.55) {$R_p$};
+  \draw[very thick] (1,0) -- (13.6,0) node[right]{SDA};
+  \draw[very thick] (1.8,-0.7) -- (13.6,-0.7) node[right]{SCL};
+  \foreach \cx/\t in {4/{Lõi I2C master\\(báo cáo này)}, 7.6/{BQ76952\\target 0x08}, 11.2/{Thiết bị khác\\target}} {
+    \node[blk,minimum width=2.7cm,minimum height=1.1cm] (d) at (\cx,-2.3) {\t};
+    \draw (\cx-0.5,-1.75) -- (\cx-0.5,0); \fill (\cx-0.5,0) circle (1.6pt);
+    \draw (\cx+0.5,-1.75) -- (\cx+0.5,-0.7); \fill (\cx+0.5,-0.7) circle (1.6pt);
+  }
+\end{tikzpicture}
+\caption{Bus I2C: hai dây có điện trở kéo lên, mỗi thiết bị chỉ được kéo dây xuống 0.}
+\label{fig:bus}
+\end{figure}
+
+\section{Vấn đề treo bus}
+Vì dây chỉ được kéo xuống chứ không bao giờ bị đẩy lên, một thiết bị hỏng hoặc bị bỏ dở giữa chừng có thể giữ dây ở mức 0 mãi. Trường hợp hay gặp nhất là master bị reset đúng lúc target đang gửi một bit 0 của byte đọc. Target không biết master đã reset, nên tiếp tục giữ SDA thấp và chờ thêm cạnh SCL. Khi master khởi động lại, nó thấy SDA thấp trong lúc SCL cao, không phát được START, và bus bị treo.
+
+Có ba nguồn treo khác: target kéo dãn clock (giữ SCL thấp) quá lâu; phần mềm của master ngừng ra lệnh giữa giao dịch trong lúc master vẫn giữ SCL thấp; và target không trả lời (NACK) mà master không thả bus. Trên bo quản lý pin (BMS, battery management system), IC đo pin như BQ76952 được đọc liên tục qua I2C. Bus treo đồng nghĩa với mất số đo điện áp, dòng và nhiệt độ của pin, nên master phải tự phát hiện và tự gỡ được mà không cần reset cả bo.
+
+\section{Mục tiêu và phạm vi}
+Mục tiêu là một lõi IP (khối thiết kế dùng lại được) I2C master viết bằng Verilog, tổng hợp được sang thư viện cell chuẩn sky130\_fd\_sc\_hd của SkyWater và chạy ở clock 50~MHz. Lõi phải bảo đảm bốn tính chất: mọi lần chờ đều có giới hạn; mọi lệnh đều kết thúc với đúng một kết quả; bus kẹt được phát hiện và gỡ; lõi không bao giờ tự giữ bus vô hạn.
+
+Đồ án chỉ làm phần \textbf{frontend}: đặc tả, RTL (register-transfer level, mô tả mạch ở mức thanh ghi), kiểm chứng, tổng hợp logic, phân tích timing tĩnh và mô phỏng trên netlist. Đặt cell, dựng cây clock, đi dây và xuất layout không thuộc phạm vi; những gì bước đó cần biết được ghi ở mục bàn giao (Mục~\ref{sec:handoff}).
+
+Trong phạm vi còn có: địa chỉ 7 bit, giao diện thanh ghi APB3, ngắt mức, phân xử khi có nhiều master. Ngoài phạm vi: địa chỉ 10 bit, các chế độ nhanh hơn 400~kHz, chế độ target, hàng đợi FIFO và DMA, các giao thức lệnh của SMBus.
+
+Báo cáo mô tả \emph{bản tối giản} của đồ án (thư mục \sig{i2c_min}). Bản này làm đúng theo bản nháp đặc tả v0.1 của nhóm, giữ thiết kế nhỏ nhất có thể; những chỗ nó không làm được được ghi ở Chương~\ref{ch:ketluan} làm lý do để nâng cấp lên bản đầy đủ.
+
+\section{Tính năng}
+\begin{itemize}
+  \item Tương thích chuẩn I2C, địa chỉ 7 bit, Standard-mode và Fast-mode.
+  \item Giao diện thanh ghi APB3 32 bit, không có chu kỳ chờ; một ngắt mức với mặt nạ cho từng cờ.
+  \item CPU ra lệnh từng byte: START, repeated START, ghi byte, đọc byte kèm ACK hoặc NACK, STOP.
+  \item Tần số SCL đặt bằng phần mềm qua thanh ghi \sig{PRESCALE}.
+  \item Chịu được kéo dãn clock; mọi lần chờ bị giới hạn bởi \sig{TIMEOUT}, và không thể tắt giới hạn này.
+  \item Đồng bộ hai flip-flop cho SCL, SDA và bộ lọc gai bật tắt được.
+  \item Phát hiện bus kẹt (\sig{BUS_STUCK}) và gỡ bus bằng tối đa 9 lần thử STOP, chạy bằng lệnh hoặc tự động.
+  \item Tự phát STOP khi gặp NACK, và khi lõi đang giữ bus mà CPU im lặng quá \sig{TIMEOUT}.
+  \item Nhiều master: đồng bộ clock, phân xử, cờ bus bận lấy từ START và STOP trên dây.
+  \item Từ chối lệnh sai bằng cờ \sig{CMD_REJ}; soft reset giữ nguyên cấu hình.
+  \item Một miền clock, reset không đồng bộ, tổng hợp được hoàn toàn: 1\,624 cell, 18\,036~µm² trên sky130.
+\end{itemize}
+
+\section{Cấu trúc báo cáo}
+Chương~\ref{ch:giaothuc} tóm tắt giao thức I2C. Chương~\ref{ch:giaodien} và~\ref{ch:thanhghi} mô tả cổng và thanh ghi của lõi, theo cách một bảng dữ liệu (datasheet) vẫn trình bày. Chương~\ref{ch:hoatdong} giải thích lõi hoạt động thế nào nhìn từ phần mềm, Chương~\ref{ch:kientruc} mô tả kiến trúc bên trong, Chương~\ref{ch:vidu} đưa ví dụ lập trình. Chương~\ref{ch:kiemchung} trình bày kiểm chứng, Chương~\ref{ch:tonghop} trình bày tổng hợp và phân tích timing. Chương~\ref{ch:ketluan} kết luận và nêu hạn chế.
+
+% =================================================================== 2
+\chapter{Giao thức I2C}
+\label{ch:giaothuc}
+
+\section{Tính hợp lệ của dữ liệu}
+Dữ liệu trên SDA được lấy mẫu trong lúc SCL ở mức cao. Vì vậy SDA chỉ được đổi khi SCL thấp, và phải đứng yên suốt lúc SCL cao. Một lần SDA đổi mức trong lúc SCL cao không phải là dữ liệu mà là một điều kiện điều khiển: START hoặc STOP (Hình~\ref{fig:startstop}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,yscale=0.9]
+  \fill[shade] (2.1,0) rectangle (2.9,2.2);
+  \fill[shade] (3.8,0) rectangle (4.6,2.2);
+  \node[left] at (0,1.9) {SCL};
+  \node[left] at (0,0.5) {SDA};
+  \draw[thick] (0,2) -- (1.2,2) -- (1.3,1.4) -- (2,1.4) -- (2.1,2) -- (2.9,2) -- (3,1.4) -- (3.7,1.4)
+     -- (3.8,2) -- (4.6,2) -- (4.7,1.4) -- (5.4,1.4) -- (5.5,2) -- (7.2,2);
+  \draw[thick] (0,0.8) -- (0.6,0.8) -- (0.7,0.2) -- (1.55,0.2) -- (1.65,0.8) -- (3.25,0.8) -- (3.35,0.2)
+     -- (6.0,0.2) -- (6.1,0.8) -- (7.2,0.8);
+  \draw[densely dashed,black!50] (0.65,-0.2) -- (0.65,2.3) (6.05,-0.2) -- (6.05,2.3);
+  \node[sm] at (0.65,-0.45) {START};
+  \node[sm] at (6.05,-0.45) {STOP};
+  \node[sm] at (2.5,-0.45) {bit 1};
+  \node[sm] at (4.2,-0.45) {bit 0};
+  \node[sm,align=left,anchor=west] at (7.4,1.5) {vùng tô: SCL cao,\\SDA phải đứng yên};
+  \node[sm,align=left,anchor=west] at (7.4,0.5) {SDA chỉ đổi\\khi SCL thấp};
+\end{tikzpicture}
+\caption{START, hai bit dữ liệu và STOP. START và STOP là hai lần duy nhất SDA đổi khi SCL cao.}
+\label{fig:startstop}
+\end{figure}
+
+\section{START, STOP và repeated START}
+Khi bus rảnh, cả hai dây đều cao. Master bắt đầu giao dịch bằng START: kéo SDA xuống trong lúc SCL còn cao. Master kết thúc bằng STOP: thả SDA lên trong lúc SCL cao. Giữa START và STOP, bus được coi là bận và các master khác không được phát START. Repeated START (Sr) là một START phát lại khi chưa có STOP. Master dùng Sr để đổi chiều truyền, ví dụ ghi số thanh ghi rồi đọc, mà không thả bus cho master khác chen vào.
+
+\section{Byte và bit ACK}
+Mỗi byte gồm 8 bit, bit có trọng số cao nhất gửi trước, mỗi bit ứng với một xung SCL. Sau 8 bit là bit thứ chín, bit ACK, do bên nhận gửi: kéo SDA thấp nghĩa là đã nhận (ACK), để SDA cao nghĩa là không nhận (NACK). Byte đầu tiên sau START là byte địa chỉ: 7 bit địa chỉ của target và một bit chiều R/W (0 là ghi, 1 là đọc). Chỉ target có địa chỉ trùng mới trả ACK.
+
+\section{Khung ghi và khung đọc}
+Hình~\ref{fig:frames} là hai giao dịch lõi dùng nhiều nhất với BQ76952. Ô trắng do master gửi, ô xám do target gửi.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\footnotesize,
+  m/.style={draw,minimum height=0.62cm,inner sep=1pt,anchor=west},
+  t/.style={m,fill=tgt}]
+  \node[anchor=east,font=\small] at (-0.15,0) {(a)};
+  \foreach \w/\txt/\s [remember=\nx as \x (initially 0), evaluate=\x as \nx using \x+\w]
+    in {0.55/S/m, 1.75/{địa chỉ 0x08}/m, 0.55/W/m, 0.55/A/t, 1.75/{số thanh ghi}/m, 0.55/A/t,
+        1.75/{dữ liệu}/m, 0.55/A/t, 0.55/P/m}
+    \node[\s,minimum width=\w cm] at (\x,0) {\txt};
+  \node[anchor=east,font=\small] at (-0.15,-1.2) {(b)};
+  \foreach \w/\txt/\s [remember=\nx as \x (initially 0), evaluate=\x as \nx using \x+\w]
+    in {0.55/S/m, 1.5/{địa chỉ}/m, 0.5/W/m, 0.5/A/t, 1.5/{0x14}/m, 0.5/A/t, 0.6/Sr/m,
+        1.5/{địa chỉ}/m, 0.5/R/m, 0.5/A/t, 1.5/{byte thấp}/t, 0.5/A/m, 1.5/{byte cao}/t,
+        0.5/N/m, 0.55/P/m}
+    \node[\s,minimum width=\w cm] at (\x,-1.2) {\txt};
+\end{tikzpicture}
+\caption{(a) Ghi một thanh ghi: START, địa chỉ kèm W, số thanh ghi, dữ liệu, STOP. (b) Đọc điện áp cell 1 của BQ76952 (lệnh 0x14, hai byte, byte thấp trước): ghi số lệnh, repeated START, địa chỉ kèm R, đọc hai byte, NACK ở byte cuối, STOP.}
+\label{fig:frames}
+\end{figure}
+
+Giao dịch ghi một thanh ghi gồm các bước:
+\begin{enumerate}[label=(\arabic*)]
+  \item master phát START;
+  \item master gửi địa chỉ 7 bit của target kèm bit W = 0;
+  \item target trả ACK;
+  \item master gửi số thanh ghi; target trả ACK;
+  \item master gửi byte dữ liệu; target trả ACK;
+  \item master phát STOP.
+\end{enumerate}
+Giao dịch đọc dùng repeated START để đổi chiều: master ghi số thanh ghi như trên nhưng không phát STOP, mà phát Sr, gửi lại địa chỉ kèm R = 1, rồi nhận từng byte. Sau mỗi byte nhận, master trả ACK nếu còn đọc tiếp và NACK ở byte cuối, rồi phát STOP.
+
+\section{Kéo dãn clock}
+Target có thể làm chậm giao dịch bằng cách giữ SCL thấp sau khi master đã thả SCL, ví dụ lúc nó chưa chuẩn bị xong dữ liệu. Master phải đọc lại SCL và chỉ đếm pha cao khi thấy SCL thật sự lên. Chuẩn I2C không giới hạn thời gian kéo dãn; chính vì vậy master phải tự đặt một giới hạn, nếu không một target hỏng sẽ giữ master chờ mãi.
+
+\section{Đồng bộ clock và phân xử}
+Khi hai master phát cùng lúc, phép AND trên dây quyết định kết quả. Với SCL, dây thấp khi master nào cũng đang ở pha thấp, và cao khi mọi master đã thả; nên pha thấp trên dây dài bằng pha thấp dài nhất, pha cao bằng pha cao ngắn nhất. Mỗi master vì vậy phải kết thúc pha cao của mình sớm khi thấy SCL bị kéo xuống. Đây là đồng bộ clock.
+
+Với SDA, master nào thả SDA (gửi bit 1) mà đọc thấy SDA thấp trong lúc SCL cao thì biết có master khác đang gửi bit 0. Master đó thua phân xử, phải thả cả hai dây và rút lui ngay; master kia không bị ảnh hưởng gì và tiếp tục giao dịch của mình. Phân xử cũng xảy ra khi một master muốn phát Sr hoặc STOP mà SDA bị master khác kéo thấp.
+
+% =================================================================== 3
+\chapter{Giao diện}
+\label{ch:giaodien}
+
+\section{Tham số}
+\begin{tabularx}{\textwidth}{@{}l c L@{}}
+\toprule
+Tham số & Mặc định & Ý nghĩa \\
+\midrule
+\sig{PRESCALE_W} & 16 & Độ rộng thanh ghi \sig{PRESCALE}. \\
+\sig{TIMEOUT_W} & 24 & Độ rộng thanh ghi \sig{TIMEOUT}. \\
+\sig{SYNC_STAGES} & 2 & Số tầng flip-flop đồng bộ cho mỗi chân vào. \\
+\sig{FILTER_DEPTH} & 3 & Số chu kỳ liên tiếp mức mới phải giữ nguyên thì mới được nhận, khi bộ lọc bật. \\
+\sig{MIN_PRESCALE} & 4 & Giá trị \sig{PRESCALE} nhỏ nhất; giá trị nhỏ hơn được phần cứng nâng lên bằng giá trị này. \\
+\sig{IDLE_CYC} & 2\,500 & Hai dây cùng cao liền ngần này chu kỳ (50~µs ở 50~MHz) thì coi là bus hết bận. \\
+\bottomrule
+\end{tabularx}
+\captionof{table}{Tham số của module đỉnh \texttt{i2c\_master\_top}.}
+\label{tab:param}
+
+\section{Tín hiệu APB}
+Lõi là một thiết bị phụ (slave) trên bus APB3. Mỗi lần truy cập gồm pha thiết lập (\sig{psel} = 1, \sig{penable} = 0) rồi pha truy cập (\sig{penable} = 1). Lõi trả lời ngay trong pha truy cập, không có chu kỳ chờ, nên mỗi lần đọc hoặc ghi mất hai chu kỳ pclk.
+
+\begin{tabularx}{\textwidth}{@{}l c c L@{}}
+\toprule
+Cổng & Hướng & Rộng & Mô tả \\
+\midrule
+\sig{pclk} & vào & 1 & Clock duy nhất của lõi. \\
+\sig{presetn} & vào & 1 & Reset mức thấp, tác động không đồng bộ; cạnh nhả reset đã được đồng bộ theo pclk ở bên ngoài. \\
+\sig{psel}, \sig{penable}, \sig{pwrite} & vào & 1 & Điều khiển APB. \\
+\sig{paddr} & vào & 8 & Địa chỉ byte; chỉ bit 5:2 được giải mã. \\
+\sig{pwdata} & vào & 32 & Dữ liệu ghi. \\
+\sig{prdata} & ra & 32 & Dữ liệu đọc. \\
+\sig{pready} & ra & 1 & Luôn bằng 1: không có chu kỳ chờ. \\
+\sig{pslverr} & ra & 1 & Luôn bằng 0; địa chỉ không có thanh ghi đọc ra 0, ghi vào bị bỏ qua. \\
+\sig{irq} & ra & 1 & Ngắt mức, tích cực cao. \\
+\bottomrule
+\end{tabularx}
+\captionof{table}{Tín hiệu APB, clock, reset và ngắt.}
+\label{tab:apb}
+
+\section{Chân I2C}
+\begin{tabularx}{\textwidth}{@{}l c c L@{}}
+\toprule
+Cổng & Hướng & Rộng & Mô tả \\
+\midrule
+\sig{scl_i}, \sig{sda_i} & vào & 1 & Mức thật của hai dây bus, không đồng bộ với pclk. \\
+\sig{scl_o}, \sig{sda_o} & ra & 1 & Nối cứng 0. \\
+\sig{scl_oe}, \sig{sda_oe} & ra & 1 & 1 = kéo dây xuống thấp; 0 = thả nổi. \\
+\bottomrule
+\end{tabularx}
+\captionof{table}{Chân I2C.}
+\label{tab:i2cpins}
+
+Trong lõi không có chân hai chiều. Bộ đệm ba trạng thái được đặt ở cấp trên, theo Hình~\ref{fig:pad}: khi \sig{sda_oe} = 1, chân pad bị kéo xuống 0; khi \sig{sda_oe} = 0, chân pad thả nổi và điện trở kéo lên đưa dây lên 1. Lõi luôn đọc mức thật của dây qua \sig{sda_i}, kể cả lúc chính nó đang kéo, nhờ vậy mới phát hiện được kéo dãn clock và thua phân xử. Trong mô phỏng, cấp trên được viết như Đoạn mã~\ref{lst:pad}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small]
+  \node[blk,minimum width=2.6cm,minimum height=2.4cm] (core) at (0,0) {Lõi\\I2C master};
+  \node[draw,thick,isosceles triangle,minimum height=0.8cm,minimum width=0.8cm,inner sep=0pt] (buf) at (3.4,0.55) {};
+  \draw[->] (1.3,0.55) -- node[above,sm]{\sig{sda_o} = 0} (buf.west);
+  \draw[->] (1.3,-0.1) -| node[pos=0.25,below,sm]{\sig{sda_oe}} (buf.south);
+  \node[draw,fill=white,minimum size=0.3cm] (pad) at (5.3,0.55) {};
+  \draw (buf.east) -- (pad.west);
+  \draw[very thick] (pad.east) -- (8.6,0.55) node[right]{SDA};
+  \draw (6.6,0.55) -- (6.6,1.2);
+  \draw[fill=white] (6.47,1.2) rectangle (6.73,2.0);
+  \draw (6.6,2.0) -- (6.6,2.3) node[above,sm]{VDD};
+  \node[sm,right] at (6.75,1.6) {$R_p$};
+  \fill (6.6,0.55) circle (1.6pt);
+  \draw[->] (pad.south) |- node[pos=0.75,below,sm]{\sig{sda_i}} (1.3,-0.8);
+  \node[sm] at (5.3,1.0) {pad};
+\end{tikzpicture}
+\caption{Nối chân SDA ra pad open-drain ở cấp trên; SCL nối giống hệt.}
+\label{fig:pad}
+\end{figure}
+
+\begin{lstlisting}[caption={Lớp pad open-drain ở cấp trên (chỉ dùng trong mô phỏng).},label=lst:pad]
+assign scl   = scl_oe ? 1'b0 : 1'bz;   // pull-up resistor gives the high level
+assign sda   = sda_oe ? 1'b0 : 1'bz;
+assign scl_i = scl;
+assign sda_i = sda;
+\end{lstlisting}
+
+% =================================================================== 4
+\chapter{Thanh ghi}
+\label{ch:thanhghi}
+
+\section{Bảng thanh ghi}
+Mọi thanh ghi rộng 32 bit. Bit không nêu tên là dành riêng: đọc ra 0, ghi vào không có tác dụng.
+
+\begin{table}[htbp]
+\centering
+\caption{Bản đồ thanh ghi. RW: đọc và ghi; RO: chỉ đọc; WO: chỉ ghi; W1C: ghi 1 để xóa.}
+\label{tab:regmap}
+\begin{tabular}{@{}l l c l l@{}}
+\toprule
+Địa chỉ & Tên & Truy cập & Giá trị reset & Mô tả \\
+\midrule
+0x00 & \sig{CTRL} & RW & 0x0000\_0000 & Điều khiển \\
+0x04 & \sig{PRESCALE} & RW & 0x0000\_007C & Bộ chia tạo tick \\
+0x08 & \sig{TIMEOUT} & RW & 0x000F\_4240 & Giới hạn mọi lần chờ \\
+0x0C & \sig{TXDATA} & RW & 0x0000\_0000 & Byte sẽ gửi \\
+0x10 & \sig{RXDATA} & RO & 0x0000\_0000 & Byte nhận gần nhất \\
+0x14 & \sig{CMD} & WO & đọc ra 0 & Lệnh \\
+0x18 & \sig{STATUS} & RO & 0x0000\_0018 & Trạng thái tức thời \\
+0x1C & \sig{FLAGS} & W1C & 0x0000\_0000 & Cờ kết quả \\
+0x20 & \sig{INT_EN} & RW & 0x0000\_0000 & Mặt nạ ngắt \\
+0x24 & \sig{VERSION} & RO & 0x0000\_0002 & Phiên bản \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\sig{STATUS} đọc ra 0x18 sau reset vì hai bit mức SCL, SDA phản ánh dây thật, mà lúc bus rảnh thì cả hai dây đều cao.
+
+\section{Mô tả từng thanh ghi}
+\subsection{CTRL (0x00)}
+\begin{tabularx}{\textwidth}{@{}c l c L@{}}
+\toprule
+Bit & Tên & Truy cập & Mô tả \\
+\midrule
+0 & \sig{EN} & RW & 1 = cho phép lõi chạy. Khi \sig{EN} = 0, mọi lệnh bị từ chối và hai dây được thả nổi. \\
+1 & \sig{FLT_EN} & RW & 1 = bật bộ lọc gai cho SCL và SDA. \\
+2 & \sig{SOFT_RST} & W, tự xóa & Ghi 1 để đưa máy trạng thái và các cờ về ban đầu và thả bus ngay; cấu hình giữ nguyên. Luôn đọc ra 0. \\
+3 & \sig{AUTO_REC} & RW & 1 = tự chạy gỡ bus khi phát hiện \sig{BUS_STUCK}. \\
+\bottomrule
+\end{tabularx}
+\captionof{table}{Thanh ghi \texttt{CTRL}.}
+
+\subsection{PRESCALE (0x04)}
+Bit 15:0. Một tick dài \sig{PRESCALE} + 1 chu kỳ pclk và một chu kỳ SCL dài 4 tick, nên
+\[
+f_\text{SCL} = \frac{f_\text{pclk}}{4\,(\text{PRESCALE}+1)} .
+\]
+Giá trị reset 0x7C = 124 cho 100~kHz ở 50~MHz; giá trị 32 cho 378,8~kHz danh định. Giá trị nhỏ hơn \sig{MIN_PRESCALE} (4) được phần cứng coi như 4, nhưng thanh ghi vẫn đọc ra đúng giá trị đã ghi. Nên đổi \sig{PRESCALE} khi lõi rảnh.
+
+\subsection{TIMEOUT (0x08)}
+Bit 23:0, tính bằng chu kỳ pclk. Giá trị reset 1\,000\,000, tức 20~ms ở 50~MHz. Ghi 0 bị bỏ qua và thanh ghi giữ giá trị cũ, nên không thể tắt giới hạn chờ (khác bản nháp v0.1). Cùng một giá trị giới hạn mọi lần chờ: chờ SCL lên khi bị kéo dãn, chờ bus rảnh trước START, và thời gian lõi giữ bus chờ CPU ra lệnh kế tiếp. Với BQ76952 có bật timeout của nó, nên đặt không quá 10~ms (500\,000 chu kỳ).
+
+\subsection{TXDATA (0x0C) và RXDATA (0x10)}
+\sig{TXDATA}, bit 7:0: byte sẽ gửi ở lệnh có \sig{WR}. Với byte địa chỉ thì ghi \{địa chỉ 7 bit, bit R/W\}, ví dụ 0x10 để ghi và 0x11 để đọc target 0x08. \sig{RXDATA}, bit 7:0, chỉ đọc: byte nhận gần nhất, hợp lệ sau khi lệnh \sig{RD} kết thúc với cờ \sig{DONE}.
+
+\subsection{CMD (0x14)}
+\begin{tabularx}{\textwidth}{@{}c l L@{}}
+\toprule
+Bit & Tên & Mô tả \\
+\midrule
+0 & \sig{STA} & Tạo START; hoặc repeated START nếu lõi đang giữ bus. Luôn đi cùng \sig{WR}. \\
+1 & \sig{STO} & Tạo STOP sau khi xong phần còn lại của lệnh. \\
+2 & \sig{WR} & Gửi byte trong \sig{TXDATA} rồi đọc bit ACK. \\
+3 & \sig{RD} & Đọc một byte vào \sig{RXDATA} rồi gửi bit ACK hoặc NACK. \\
+4 & \sig{NACK} & Chỉ dùng với \sig{RD}: 0 = gửi ACK, 1 = gửi NACK. \\
+5 & \sig{RECOVER} & Chạy chuỗi gỡ bus; không đi cùng bit nào khác. \\
+\bottomrule
+\end{tabularx}
+\captionof{table}{Thanh ghi \texttt{CMD}, chỉ ghi. Các tổ hợp hợp lệ ở Bảng~\ref{tab:cmds}.}
+
+\subsection{STATUS (0x18)}
+\begin{tabularx}{\textwidth}{@{}c l L@{}}
+\toprule
+Bit & Tên & Mô tả \\
+\midrule
+0 & \sig{BUSY} & 1 khi một lệnh đang chạy, kể cả STOP do lõi tự phát. \\
+1 & \sig{BUS_BUSY} & 1 từ khi thấy START tới khi thấy STOP trên bus, của bất kỳ master nào. \\
+2 & \sig{RX_NACK} & Bit ACK nhận được gần nhất sau \sig{WR}: 1 = NACK. \\
+3 & \sig{SCL_LVL} & Mức SCL sau đồng bộ và lọc. \\
+4 & \sig{SDA_LVL} & Mức SDA sau đồng bộ và lọc. \\
+\bottomrule
+\end{tabularx}
+\captionof{table}{Thanh ghi \texttt{STATUS}, chỉ đọc.}
+
+\subsection{FLAGS (0x1C) và INT\_EN (0x20)}
+\begin{tabularx}{\textwidth}{@{}c l L@{}}
+\toprule
+Bit & Tên & Bật khi \\
+\midrule
+0 & \sig{DONE} & Lệnh kết thúc thành công. \\
+1 & \sig{NACK} & Nhận NACK sau \sig{WR}; lõi đã tự phát STOP và thả bus. Luôn đi kèm \sig{DONE}. \\
+2 & \sig{ARB_LOST} & Thua phân xử; lệnh bị hủy, hai dây được thả. \\
+3 & \sig{TIMEOUT} & Một lần chờ vượt \sig{TIMEOUT}, lệnh bị hủy; hoặc lõi giữ bus mà CPU không ra lệnh trong \sig{TIMEOUT} chu kỳ, lõi đã tự phát STOP. \\
+4 & \sig{BUS_STUCK} & SDA thấp trong lúc SCL cao, kéo dài quá \sig{TIMEOUT} khi lõi cần phát START. \\
+5 & \sig{REC_DONE} & Gỡ bus xong: một lần thử STOP đã làm SDA lên. \\
+6 & \sig{REC_FAIL} & Hết 9 lần thử STOP mà SDA vẫn thấp. \\
+7 & \sig{CMD_REJ} & Lệnh bị từ chối: lõi đang bận, tổ hợp bit sai, cần giữ bus mà chưa giữ, hoặc \sig{EN} = 0. \\
+\bottomrule
+\end{tabularx}
+\captionof{table}{Bố cục bit chung của \texttt{FLAGS} và \texttt{INT\_EN}.}
+\label{tab:flags}
+
+\sig{FLAGS} là cờ dính: một cờ đã bật thì giữ cho tới khi phần mềm ghi 1 vào đúng bit đó. Nếu một sự kiện mới xảy ra đúng chu kỳ phần mềm ghi xóa, sự kiện mới thắng và cờ vẫn bật, để không bao giờ mất một kết quả. \sig{INT_EN} là mặt nạ cùng bố cục; chân ngắt bằng OR của (\sig{FLAGS} AND \sig{INT_EN}).
+
+\subsection{VERSION (0x24)}
+Bit 15:0 = 0x0002. Giá trị 2 cho phần mềm biết lõi đã khác bản nháp v0.1 (các cải tiến ở Mục~\ref{sec:caitien}). Đọc thanh ghi này cũng là cách kiểm nhanh rằng bus APB hoạt động.
+
+% =================================================================== 5
+\chapter{Hoạt động}
+\label{ch:hoatdong}
+
+\section{Nhịp của một lệnh}
+Phần mềm điều khiển lõi theo từng byte. Mọi lệnh chạy theo cùng một nhịp:
+\begin{enumerate}[label=(\arabic*)]
+  \item ghi \sig{TXDATA} nếu lệnh có \sig{WR};
+  \item ghi \sig{CMD};
+  \item chờ \sig{STATUS.BUSY} = 0, hoặc chờ ngắt;
+  \item đọc \sig{FLAGS} để biết kết quả, rồi ghi 1 để xóa các cờ đã xử lý.
+\end{enumerate}
+Mỗi lệnh xử lý tối đa một byte. Một giao dịch nhiều byte là một chuỗi lệnh; giữa hai lệnh, lõi giữ SCL thấp để target chờ.
+
+\section{Lệnh hợp lệ}
+\begin{table}[htbp]
+\centering
+\caption{Các lệnh hợp lệ. Mọi tổ hợp khác, ví dụ \texttt{STA+RD}, \texttt{WR+RD}, \texttt{RD+STO} không có \texttt{NACK}, hay \texttt{RECOVER} kèm bit khác, đều bị từ chối.}
+\label{tab:cmds}
+\begin{tabularx}{\textwidth}{@{}l c c L@{}}
+\toprule
+Lệnh & \sig{CMD} & Cần giữ bus? & Ý nghĩa \\
+\midrule
+\sig{STA+WR} & 0x05 & không bắt buộc & START (hoặc Sr nếu đang giữ bus) rồi gửi byte, thường là byte địa chỉ. \\
+\sig{STA+WR+STO} & 0x07 & không & Dò địa chỉ: START, gửi địa chỉ, đọc ACK, STOP. \\
+\sig{WR}, \sig{WR+STO} & 0x04, 0x06 & có & Gửi byte dữ liệu, có thể kết thúc bằng STOP. \\
+\sig{RD} & 0x08 & có & Đọc byte rồi trả ACK. \\
+\sig{RD+NACK} & 0x18 & có & Đọc byte cuối, trả NACK, giữ bus để phát Sr tiếp. \\
+\sig{RD+NACK+STO} & 0x1A & có & Đọc byte cuối, trả NACK, STOP. \\
+\sig{STO} & 0x02 & có & Chỉ tạo STOP. \\
+\sig{RECOVER} & 0x20 & không & Chuỗi gỡ bus (Mục~\ref{sec:recover}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ghi \sig{CMD} khi lõi đang bận, khi \sig{EN} = 0, với tổ hợp không hợp lệ, hoặc với lệnh cần giữ bus khi lõi chưa giữ bus: lệnh bị bỏ qua, không có cạnh nào trên bus, và cờ \sig{CMD_REJ} bật.
+
+\section{Quy ước kết thúc lệnh}
+\label{sec:contract}
+Phần mềm chỉ nhìn \sig{FLAGS} khi lệnh xong, nên mỗi lệnh phải kết thúc với đúng một kết quả rõ ràng:
+\begin{itemize}
+  \item lệnh truyền kết thúc với đúng một trong \sig{DONE}, \sig{ARB_LOST}, \sig{TIMEOUT}, \sig{BUS_STUCK}; cờ \sig{NACK} chỉ đi kèm \sig{DONE}, không thay thế nó;
+  \item lệnh \sig{RECOVER} kết thúc với đúng một trong \sig{REC_DONE}, \sig{REC_FAIL}, \sig{TIMEOUT};
+  \item khi \sig{AUTO_REC} = 1, một lệnh START gặp bus kẹt kết thúc với \sig{BUS_STUCK} cộng đúng một kết quả của chuỗi gỡ bus;
+  \item lệnh bị từ chối chỉ có \sig{CMD_REJ}.
+\end{itemize}
+Khi một lệnh bị hủy do lỗi, lõi đã thả cả SCL lẫn SDA. Riêng \sig{TIMEOUT} còn có thể bật ngoài một lệnh, khi lõi giữ bus chờ CPU quá hạn (Mục~\ref{sec:hold}). Quy ước này được kiểm trên từng lệnh của testbench và được chứng minh hình thức (Mục~\ref{sec:formal}).
+
+\section{Thời gian SCL}
+Một chu kỳ SCL gồm 4 tick: thấp 2 tick, cao 2 tick, chưa kể thời gian target kéo dãn. Dữ liệu SDA được đổi 1 tick sau cạnh xuống của SCL, để có thời gian giữ dữ liệu cho bên nhận. Vì tỉ lệ 50\% cố định mà chuẩn đòi SCL thấp ít nhất 1,3~µs ở Fast-mode, Fast-mode chỉ đạt khoảng 380~kHz danh định.
+
+\begin{table}[htbp]
+\centering
+\caption{Tần số SCL ở 50~MHz. Tần số đo thấp hơn danh định vì mỗi chu kỳ còn cộng thời gian lên của dây (300~ns trong mô phỏng) và độ trễ đồng bộ, lọc: lõi chỉ đếm pha cao khi đã thấy SCL lên thật.}
+\label{tab:fscl}
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+Chế độ & \sig{PRESCALE} & $f_\text{SCL}$ danh định & $f_\text{SCL}$ đo trên RTL / netlist \\
+\midrule
+Standard & 124 & 100~kHz & 95,1 / 94,9~kHz \\
+Fast (giới hạn) & 32 & 378,8~kHz & 316,5 / 314,5~kHz \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Kéo dãn clock và giới hạn chờ}
+Sau khi thả SCL, lõi chờ tới khi đọc thấy SCL cao rồi mới đếm pha cao, nên chịu được kéo dãn ở mọi bit, kể cả trước bit ACK. Mỗi lần chờ có bộ đếm riêng tính bằng chu kỳ pclk; vượt \sig{TIMEOUT} thì lõi thả hai dây và báo lỗi (Bảng~\ref{tab:waits}). Vì \sig{TIMEOUT} không thể bằng 0, không lần chờ nào kéo dài vô hạn.
+
+\begin{table}[htbp]
+\centering
+\caption{Các lần chờ và kết quả khi quá hạn.}
+\label{tab:waits}
+\begin{tabularx}{\textwidth}{@{}L L L@{}}
+\toprule
+Tình huống & Điều kiện & Kết quả \\
+\midrule
+Target giữ SCL thấp quá lâu & Lõi đã thả SCL nhưng SCL vẫn thấp quá \sig{TIMEOUT} & \sig{TIMEOUT}, hủy lệnh \\
+Bus bận quá lâu trước START & Chờ bus rảnh quá \sig{TIMEOUT}, không phải trường hợp SDA kẹt & \sig{TIMEOUT}, hủy lệnh \\
+SDA bị giữ thấp khi SCL cao & Chờ bus rảnh quá \sig{TIMEOUT}, SCL cao, SDA thấp & \sig{BUS_STUCK}; nếu \sig{AUTO_REC} = 1 thì gỡ bus ngay trong lệnh đó \\
+CPU im lặng khi lõi giữ bus & Sau lệnh không có \sig{STO}, quá \sig{TIMEOUT} chu kỳ không có lệnh nào & Lõi tự phát STOP, thả bus, bật \sig{TIMEOUT} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Nếu SCL bị target giữ thấp mãi thì không master nào tự gỡ được, vì không thể ép dây SCL lên; gỡ bus cũng vô tác dụng. Lõi chỉ phát hiện và báo \sig{TIMEOUT} để phần mềm xử lý, ví dụ reset hoặc cấp lại nguồn cho target.
+
+\section{Nhiều master}
+Bộ giám sát bus luôn theo dõi START và STOP trên dây, của bất kỳ master nào, để cập nhật \sig{BUS_BUSY}. Khi phần mềm ghi lệnh có \sig{STA} lúc lõi chưa giữ bus, lõi chờ tới khi bus không bận và hai dây cùng cao ít nhất 4 tick rồi mới phát START. Nếu hai dây cùng cao liền 50~µs, bus cũng được coi là hết bận, để một giao dịch bị bỏ dở không có STOP không làm cờ này kẹt mãi.
+
+Trong lúc phát, lõi kết thúc pha cao của SCL sớm khi thấy SCL bị kéo xuống (đồng bộ clock), và kiểm phân xử ở ba chỗ: khi gửi bit 1 mà đọc thấy SDA thấp lúc SCL cao; khi chuẩn bị repeated START mà SDA bị kéo thấp; và khi phát STOP mà SDA không lên. Ở cả ba chỗ, lõi bật \sig{ARB_LOST}, thả cả hai dây, hủy lệnh và không còn giữ bus.
+
+\section{Gỡ bus}
+\label{sec:recover}
+Khi phần mềm ghi \sig{CMD} = \sig{RECOVER}, hoặc khi một lệnh START gặp \sig{BUS_STUCK} với \sig{AUTO_REC} = 1, lõi lặp lại tối đa 9 lần thử STOP:
+\begin{enumerate}[label=(\arabic*)]
+  \item kéo SCL xuống, kéo SDA xuống, thả SCL và chờ SCL lên (có giới hạn \sig{TIMEOUT});
+  \item giữ thời gian thiết lập STOP, rồi thả SDA;
+  \item theo dõi SDA suốt khoảng nghỉ 2 tick sau đó. Thấy SDA lên thì STOP đã thành công: bật \sig{REC_DONE} và dừng;
+  \item SDA vẫn thấp nghĩa là target còn giữ; với target, lần thử vừa rồi chỉ là một xung clock để nó gửi tiếp bit kế. Thử lại; hết 9 lần thì bật \sig{REC_FAIL}.
+\end{enumerate}
+Con số 9 là số xung đủ để một target bị bỏ dở gửi nốt 8 bit còn lại và bit ACK. Kéo SDA khi SCL thấp không cản việc gỡ: lúc target đang giữ SDA thì lõi kéo thêm cũng không đổi gì trên dây, còn khi target vừa nhả SDA thì chính lần thử đó thành một STOP thật (Hình~\ref{fig:recover}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,xscale=0.95]
+  \node[left] at (0,2.1) {SCL};
+  \node[left] at (0,0.5) {SDA};
+  \draw[thick] (0,2.4) -- (0.5,2.4) -- (0.6,1.8)
+    -- (1.6,1.8) -- (1.75,2.4) -- (2.9,2.4) -- (3.0,1.8)
+    -- (4.0,1.8) -- (4.15,2.4) -- (5.3,2.4) -- (5.4,1.8)
+    -- (6.4,1.8) -- (6.55,2.4) -- (9.6,2.4);
+  \draw[thick] (0,0.2) -- (6.6,0.2) -- (6.6,0.2) -- (7.6,0.2) -- (7.75,0.8) -- (9.6,0.8);
+  \draw[thick,dashed,black!60] (5.45,0.2) -- (5.55,0.55) -- (5.75,0.55) -- (5.85,0.2);
+  \foreach \x/\n in {1.0/1, 3.4/2, 5.8/3} {
+    \node[sm] at (\x+0.6,-0.35) {lần thử \n};
+  }
+  \draw[densely dashed,black!50] (7.7,-0.1) -- (7.7,2.7);
+  \node[sm,align=center] at (7.7,3.05) {STOP thật};
+  \node[sm,align=left,anchor=west] at (0.6,0.6) {target giữ SDA (gửi nốt các bit 0)};
+  \node[sm,align=left,anchor=west] at (7.85,0.45) {\sig{REC_DONE}};
+\end{tikzpicture}
+\caption{Gỡ bus khi target giữ SDA. Ở lần thử 1 và 2 SDA không lên; target dùng các xung đó gửi nốt bit của nó. Ở lần thử 3, target nhả SDA lúc SCL thấp (nét đứt: lõi kéo SDA xuống lại), rồi lõi thả SDA khi SCL cao, tạo một STOP thật. Không theo tỉ lệ thời gian.}
+\label{fig:recover}
+\end{figure}
+
+\section{Giới hạn thời gian giữ bus, soft reset và ngắt}
+\label{sec:hold}
+Sau một lệnh không có \sig{STO}, lõi giữ SCL thấp chờ lệnh kế tiếp. Nếu quá \sig{TIMEOUT} chu kỳ mà không có lệnh nào, lõi tự phát STOP, thả bus và bật \sig{TIMEOUT}; trong lúc phát STOP này \sig{BUSY} = 1 và lệnh ghi vào bị từ chối. Lệnh tiếp theo phải bắt đầu lại bằng \sig{STA}. Nhờ vậy, CPU treo giữa giao dịch không làm lõi treo bus.
+
+Ghi \sig{EN} = 0 hoặc \sig{SOFT_RST} = 1 ở bất kỳ lúc nào thả hai dây ngay ở chu kỳ sau và đưa máy trạng thái về chờ; các cờ bị xóa nhưng cấu hình giữ nguyên. Chân \sig{irq} là ngắt mức: lên khi có cờ được cho phép, xuống khi phần mềm xóa hết các cờ đó.
+
+% =================================================================== 6
+\chapter{Kiến trúc}
+\label{ch:kientruc}
+
+\section{Sơ đồ khối}
+Lõi gồm sáu module chạy trên một clock duy nhất là pclk (Hình~\ref{fig:block}). CPU ghi lệnh vào khối thanh ghi; bộ điều khiển byte chia lệnh thành từng thao tác bit; bộ tạo bit là khối duy nhất được kéo hai dây SCL, SDA. Mức thật của hai dây đi qua bộ đồng bộ và lọc rồi quay về bộ tạo bit và bộ giám sát bus.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,scale=0.92,transform shape,
+  b/.style={blk,minimum width=2.9cm,minimum height=1.5cm}]
+  \node[b] (regs) at (0,0) {Khối thanh ghi\\APB\\\scriptsize\sig{i2c_apb_regs}};
+  \node[b] (byte) at (4.3,0) {Bộ điều khiển\\byte\\\scriptsize\sig{i2c_byte_ctrl}};
+  \node[b] (bit)  at (8.6,0) {Bộ tạo bit\\\scriptsize\sig{i2c_bit_engine}};
+  \node[b] (mon)  at (6.45,-2.9) {Bộ giám sát bus\\\scriptsize\sig{i2c_bus_mon}};
+  \node[b,minimum width=2.3cm,minimum height=0.9cm] (fscl) at (12.3,-1.75) {Đồng bộ, lọc\\\scriptsize SCL};
+  \node[b,minimum width=2.3cm,minimum height=0.9cm] (fsda) at (12.3,-3.05) {Đồng bộ, lọc\\\scriptsize SDA};
+  \draw[<->,thick] (-2.7,0) -- node[above,sm]{APB} (regs.west);
+  \draw[->] (regs.south) -- ++(0,-0.6) node[below,sm]{\sig{irq}};
+  \draw[->] ([yshift=3mm]regs.east) -- node[above,sm]{lệnh, \sig{TXDATA}} ([yshift=3mm]byte.west);
+  \draw[<-] ([yshift=-3mm]regs.east) -- node[below,sm]{cờ, \sig{RXDATA}} ([yshift=-3mm]byte.west);
+  \draw[->] ([yshift=3mm]byte.east) -- node[above,sm]{thao tác bit} ([yshift=3mm]bit.west);
+  \draw[<-] ([yshift=-3mm]byte.east) -- node[below,sm]{xong, bit, lỗi} ([yshift=-3mm]bit.west);
+  \draw[->,thick] ([yshift=4mm]bit.east) -- (13.9,0.4) node[right]{\sig{scl_oe}};
+  \draw[->,thick] ([yshift=-1mm]bit.east) -- (13.9,-0.1) node[right]{\sig{sda_oe}};
+  \draw[<-,thick] (fscl.east) -- ++(0.5,0) node[right]{\sig{scl_i}};
+  \draw[<-,thick] (fsda.east) -- ++(0.5,0) node[right]{\sig{sda_i}};
+  \draw[->] (fscl.west) -- ++(-0.9,0) |- ([yshift=-5mm]bit.east);
+  \draw[->] (fsda.west) -- ++(-0.6,0) coordinate (q) -- (q |- bit.south) ;
+  \draw[->] (fscl.west) ++(-0.9,0) |- ([yshift=2mm]mon.east);
+  \draw[->] (q) |- ([yshift=-2mm]mon.east);
+  \draw[->] (mon.west) -| node[pos=0.3,below,sm]{bus rảnh, kẹt} (byte.south);
+  \draw[->] (mon.west) ++(0,0) -| ([xshift=6mm]regs.south) ;
+  \node[sm] at (1.6,-2.65) {\sig{BUS_BUSY}};
+\end{tikzpicture}
+\caption{Sáu module của lõi. Khối thanh ghi còn cấp cho mọi khối giá trị chia (tick), \texttt{TIMEOUT} và tín hiệu đặt lại mềm; các đường đó không vẽ cho gọn.}
+\label{fig:block}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Module, vai trò, số flip-flop và số dòng Verilog.}
+\label{tab:modules}
+\begin{tabularx}{\textwidth}{@{}l L r r@{}}
+\toprule
+File & Vai trò & Flip-flop & Dòng \\
+\midrule
+\sig{i2c_master_top.v} & Nối các module, đưa chân ra ngoài, khai báo tham số; cuối file là khối thuộc tính hình thức & 0 & 134 \\
+\sig{i2c_apb_regs.v} & Giải mã APB, thanh ghi cấu hình, cờ W1C, kiểm lệnh hợp lệ, tạo \sig{irq} & 68 & 131 \\
+\sig{i2c_byte_ctrl.v} & Máy trạng thái lệnh: dịch 8 bit, bit ACK, STOP kèm theo hoặc khi gặp NACK, chuỗi gỡ bus, giới hạn giữ bus & 66 & 206 \\
+\sig{i2c_bit_engine.v} & Phát START, repeated START, một bit, STOP; chờ kéo dãn có giới hạn; phát hiện thua phân xử & 58 & 188 \\
+\sig{i2c_bus_mon.v} & Theo dõi bus bận, bus rảnh, đo thời gian bus bị người khác giữ & 57 & 69 \\
+\sig{i2c_in_filt.v} & Đồng bộ 2 flip-flop và lọc gai cho một dây; hai bản cho SCL và SDA & 2 × 7 & 37 \\
+\midrule
+Tổng & & 263 & 765 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Bộ đồng bộ và lọc gai}
+Chân \sig{scl_i}, \sig{sda_i} đến từ bus, không đồng bộ với pclk. Mỗi chân đi qua hai flip-flop nối tiếp: flip-flop đầu có thể rơi vào trạng thái không ổn định (metastability), flip-flop thứ hai cho nó cả một chu kỳ để ổn định lại. Khi \sig{FLT_EN} = 1, đầu ra chỉ đổi mức khi mức mới đã giữ nguyên 3 chu kỳ liền (60~ns ở 50~MHz), nên gai ngắn hơn bị bỏ qua; chuẩn I2C đòi thiết bị Fast-mode lọc được gai 50~ns. Khi \sig{FLT_EN} = 0, phần lọc bị bỏ qua nhưng vẫn giữ phần đồng bộ. Mọi logic bên trong chỉ dùng tín hiệu sau bộ lọc, gọi là \sig{scl_f}, \sig{sda_f}.
+
+\section{Bộ tạo bit}
+Bộ tạo bit nhận từ bộ điều khiển byte một trong bốn thao tác: START, repeated START, một bit (ghi hoặc đọc), STOP. Nó tự đếm thời gian theo tick: một nửa chu kỳ SCL dài $\text{DIV} = 2\,(\text{PRESCALE}+1)$ chu kỳ pclk. Các thao tác START, repeated START và bit đều kết thúc với SCL đang bị giữ thấp và thời gian giữ dữ liệu đã qua, nên thao tác kế tiếp được đổi SDA ngay. Hình~\ref{fig:bitwave} vẽ một bit ghi theo sau là một STOP.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,xscale=1.12]
+  \foreach \t in {0,...,11} {
+    \draw[black!20] (\t,-0.4) -- (\t,2.6);
+    \node[sm,black!60] at (\t,-0.65) {\t};
+  }
+  \node[sm,black!60,anchor=east] at (-0.2,-0.65) {tick};
+  \node[left] at (-0.2,2.05) {SCL};
+  \node[left] at (-0.2,0.55) {SDA};
+  % SCL: low 0..2, release at 2 (rise), high 2.3..4, low 4..7, release 7, high 7.3..11
+  \draw[thick] (-0.2,2.3) -- (0,2.3) -- (0.05,1.8) -- (2,1.8) -- (2.3,2.3) -- (4,2.3) -- (4.05,1.8)
+     -- (7,1.8) -- (7.3,2.3) -- (11.2,2.3);
+  % SDA: previous value until 1, data valid 1..6, low 6..9, rise 9..9.3
+  \draw[thick] (-0.2,0.8) -- (1,0.8) -- (1.1,0.3) -- (5.9,0.3) -- (6,0.3) -- (9,0.3) -- (9.3,0.8) -- (11.2,0.8);
+  \draw[thick] (-0.2,0.3) -- (1,0.3) -- (1.1,0.8) -- (5.9,0.8) -- (6,0.3);
+  \node[sm] at (3.5,0.55) {bit dữ liệu};
+  \draw[decorate,decoration={brace,amplitude=4pt}] (0,2.75) -- (5,2.75) node[midway,above=4pt,sm]{thao tác BIT};
+  \draw[decorate,decoration={brace,amplitude=4pt}] (5,2.75) -- (11,2.75) node[midway,above=4pt,sm]{thao tác STOP};
+  \node[sm,align=center] at (0.5,1.35) {giữ\\dữ liệu};
+  \node[sm,align=center] at (1.5,1.35) {đặt\\SDA};
+  \node[sm,align=center] at (3.15,1.35) {SCL cao:\\lấy mẫu, so SDA};
+  \node[sm,align=center] at (8.15,1.35) {thiết lập\\STOP};
+  \node[sm,align=center] at (10.1,1.35) {theo dõi SDA\\suốt khoảng nghỉ};
+  \fill[shade,opacity=0.8] (9,0.05) rectangle (11,0.15);
+  \draw[->,black!60] (2.15,2.45) -- (2.15,2.95) node[above,sm,black]{chờ SCL lên thật};
+\end{tikzpicture}
+\caption{Một bit ghi rồi một STOP, tính theo tick. SCL chỉ bắt đầu đếm pha cao khi đã thấy dây lên; STOP được tính là thành công nếu thấy SDA lên bất kỳ lúc nào trong khoảng nghỉ 2 tick.}
+\label{fig:bitwave}
+\end{figure}
+
+Bộ tạo bit là một máy trạng thái mười trạng thái:
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{IDLE} -- chờ thao tác mới; nhận thao tác và đặt SDA, SCL tương ứng.
+  \item \textbf{HDSTA} -- SDA thấp, SCL cao, chờ DIV (thời gian giữ START) rồi kéo SCL xuống.
+  \item \textbf{HDDAT} -- SCL thấp, chờ DIV/2 (thời gian giữ dữ liệu) rồi báo xong.
+  \item \textbf{LOW} -- SDA đã đặt, chờ phần còn lại của pha thấp rồi thả SCL.
+  \item \textbf{WAITHI} -- chờ SCL lên thật, tối đa \sig{TIMEOUT} chu kỳ; quá hạn thì thả hai dây, báo lỗi hết giờ.
+  \item \textbf{HIGH} -- SCL cao: lấy mẫu SDA; kết thúc sau DIV hoặc sớm hơn khi master khác kéo SCL xuống; bit 1 đọc thấy 0 thì báo thua phân xử.
+  \item \textbf{SUSTA} -- chuẩn bị repeated START: chờ DIV, kiểm SDA còn cao rồi kéo SDA xuống; SDA thấp thì báo thua phân xử.
+  \item \textbf{PRESTO} -- đầu STOP: SCL thấp, chờ DIV/2 rồi kéo SDA xuống.
+  \item \textbf{SUSTO} -- SCL cao, chờ DIV (thời gian thiết lập STOP) rồi thả SDA.
+  \item \textbf{BUF} -- khoảng nghỉ DIV; ghi nhận nếu thấy SDA lên.
+\end{itemize}
+
+\section{Bộ điều khiển byte}
+Bộ điều khiển byte chạy một lệnh của CPU: nó gửi xuống bộ tạo bit đúng chuỗi thao tác của lệnh, dịch 8 bit dữ liệu ra hoặc vào, xử lý bit ACK, và bật một sự kiện kết quả khi lệnh xong. Máy trạng thái của nó có bảy trạng thái (Hình~\ref{fig:fsm}):
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{IDLE} -- không có lệnh; nếu đang giữ bus thì đếm thời gian chờ CPU.
+  \item \textbf{FREE} -- có \sig{STA} mà chưa giữ bus: chờ bus rảnh; đây cũng là chỗ phát hiện \sig{BUS_STUCK}.
+  \item \textbf{START} -- phát START, hoặc repeated START nếu đang giữ bus.
+  \item \textbf{BITS} -- 8 thao tác bit, gửi \sig{TXDATA} hoặc nhận vào thanh ghi dịch.
+  \item \textbf{ACK} -- bit thứ chín: đọc ACK sau \sig{WR}, gửi ACK hoặc NACK sau \sig{RD}.
+  \item \textbf{STOP} -- phát STOP, khi lệnh có \sig{STO}, khi \sig{WR} nhận NACK, hoặc khi giữ bus quá hạn.
+  \item \textbf{REC} -- chuỗi gỡ bus, mỗi vòng là một lần thử STOP, tối đa 9 vòng.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,
+  st/.style={draw,thick,circle,minimum size=1.25cm,inner sep=0pt,font=\footnotesize\bfseries},
+  lb/.style={font=\scriptsize,fill=white,inner sep=1pt}]
+  \node[st] (rec)  at (0,0)    {REC};
+  \node[st] (idle) at (3,0)    {IDLE};
+  \node[st] (free) at (5.6,2)  {FREE};
+  \node[st] (sta)  at (8.2,2)  {START};
+  \node[st] (bits) at (10.8,2) {BITS};
+  \node[st] (ack)  at (13.4,2) {ACK};
+  \node[st] (sto)  at (13.4,-1.6) {STOP};
+  \draw[->] (idle) to[bend right=25] node[lb,above]{\sig{RECOVER}} (rec);
+  \draw[->] (rec) to[bend right=25] node[lb,below]{xong / 9 lần / hết giờ} (idle);
+  \draw[->] (rec) to[loop left,looseness=6] node[lb,left]{SDA thấp} (rec);
+  \draw[->] (idle) -- node[lb,sloped,above]{\sig{STA}, chưa giữ bus} (free);
+  \draw[->] (free) to[bend left=20] node[lb,sloped,below]{kẹt / hết giờ} (idle);
+  \draw[->] (free) to[out=150,in=90,looseness=1.1] node[lb,pos=0.3,above]{kẹt, \sig{AUTO_REC}} (rec);
+  \draw[->] (free) -- node[lb,above]{bus rảnh} (sta);
+  \draw[->] (idle) to[bend right=8] node[lb,sloped,pos=0.62,below]{\sig{STA}, đang giữ bus} (sta);
+  \draw[->] (sta) -- node[lb,above]{xong} (bits);
+  \draw[->] (bits) to[loop above,looseness=6] node[lb,above]{bit 1--7} (bits);
+  \draw[->] (bits) -- node[lb,above]{bit 8} (ack);
+  \draw[->] (idle) to[bend right=14] node[lb,sloped,pos=0.6,below]{\sig{WR} / \sig{RD}} (bits);
+  \draw[->] (ack) -- node[lb,right,align=left]{\sig{STO}, hoặc\\NACK sau \sig{WR}} (sto);
+  \draw[->] (ack.north) .. controls (13.4,4.2) and (3,4.2) .. node[lb,pos=0.5,above]{\sig{DONE}} (idle.north);
+  \draw[->] (idle) to[bend right=6] node[lb,sloped,below,pos=0.55]{\sig{STO} / giữ bus quá hạn} (sto);
+  \draw[->] (sto) to[bend left=14] node[lb,sloped,below,pos=0.45]{\sig{DONE} / \sig{ARB_LOST} / \sig{TIMEOUT}} (idle);
+\end{tikzpicture}
+\caption{Bảy trạng thái của bộ điều khiển byte. Từ mọi trạng thái, lỗi của bộ tạo bit (thua phân xử, hết giờ chờ SCL) và tín hiệu đặt lại mềm đều đưa về IDLE; các mũi tên đó không vẽ.}
+\label{fig:fsm}
+\end{figure}
+
+Bộ điều khiển byte còn chứa bộ đếm 24 bit đo thời gian lõi giữ bus chờ CPU (Mục~\ref{sec:hold}). Mỗi sự kiện kết quả (\sig{DONE}, \sig{ARB_LOST}, \dots) là một xung một chu kỳ, bật đúng chu kỳ máy trạng thái về IDLE; khối thanh ghi giữ chúng lại thành cờ dính.
+
+\section{Bộ giám sát bus}
+Bộ giám sát bus có ba đầu ra. \sig{busy} bật khi thấy START (SDA xuống lúc SCL cao) và tắt khi thấy STOP, hoặc khi hai dây cùng cao liền 50~µs. \sig{bus_free} bằng 1 khi bus không bận và hai dây đã cùng cao ít nhất 2 DIV, tức một chu kỳ SCL; đây là thời gian nghỉ trước khi lõi được phát START. \sig{stuck} bằng 1 khi bus đã không rảnh suốt \sig{TIMEOUT} chu kỳ trong lúc chính lõi không kéo dây nào: bộ đếm này đo thời gian người khác giữ bus.
+
+\section{Khối thanh ghi APB}
+Khối thanh ghi giải mã bit 5:2 của địa chỉ, giữ các thanh ghi cấu hình và kiểm từng lệnh. Một lần ghi \sig{CMD} chỉ thành xung \sig{go} khi \sig{EN} = 1, lõi không bận và tổ hợp bit hợp lệ với trạng thái giữ bus hiện tại; ngược lại nó tạo sự kiện \sig{CMD_REJ}. Cờ được cập nhật theo công thức
+\[
+\text{FLAGS} \leftarrow \bigl(\text{FLAGS} \wedge \neg\,\text{xóa}\bigr) \vee \text{sự kiện mới},
+\]
+nên sự kiện mới luôn thắng lệnh xóa trong cùng chu kỳ. Khi \sig{EN} = 0 hoặc có xung \sig{SOFT_RST}, khối này phát tín hiệu đặt lại mềm tới bộ điều khiển byte và bộ tạo bit.
+
+% =================================================================== 7
+\chapter{Ví dụ lập trình}
+\label{ch:vidu}
+Các ví dụ dùng target 0x08 (BQ76952), nên byte địa chỉ ghi là 0x10 và byte địa chỉ đọc là 0x11. Mỗi bước ``chờ'' nghĩa là chờ \sig{BUSY} = 0 hoặc chờ ngắt, rồi đọc \sig{FLAGS} và ghi 1 để xóa.
+
+\section*{Ví dụ 1: ghi một byte vào thanh ghi của target}
+Ghi 0x5A vào thanh ghi 0x22. Trình tự trên bus: START, địa chỉ kèm W, ACK, số thanh ghi, ACK, dữ liệu, ACK, STOP.
+
+\begin{tabular}{@{}c l l l@{}}
+\toprule
+Bước & Ghi \sig{TXDATA} & Ghi \sig{CMD} & Kiểm sau khi chờ \\
+\midrule
+1 & 0x10 & \sig{STA+WR} (0x05) & \sig{DONE}, không có \sig{NACK} \\
+2 & 0x22 & \sig{WR} (0x04) & \sig{DONE}, không có \sig{NACK} \\
+3 & 0x5A & \sig{WR+STO} (0x06) & \sig{DONE}; bus đã thả \\
+\bottomrule
+\end{tabular}
+
+\section*{Ví dụ 2: đọc điện áp cell 1 của BQ76952}
+Lệnh trực tiếp 0x14 trả về điện áp cell 1 dạng 16 bit, byte thấp trước (Hình~\ref{fig:frames}b). Trình tự trên bus: START, địa chỉ kèm W, số lệnh 0x14, repeated START, địa chỉ kèm R, đọc byte thấp kèm ACK, đọc byte cao kèm NACK, STOP.
+
+\begin{tabular}{@{}c l l l@{}}
+\toprule
+Bước & Ghi \sig{TXDATA} & Ghi \sig{CMD} & Sau khi chờ \\
+\midrule
+1 & 0x10 & \sig{STA+WR} (0x05) & kiểm \sig{DONE} \\
+2 & 0x14 & \sig{WR} (0x04) & kiểm \sig{DONE} \\
+3 & 0x11 & \sig{STA+WR} (0x05) & thành repeated START; kiểm \sig{DONE} \\
+4 & -- & \sig{RD} (0x08) & đọc \sig{RXDATA}: byte thấp \\
+5 & -- & \sig{RD+NACK+STO} (0x1A) & đọc \sig{RXDATA}: byte cao \\
+\bottomrule
+\end{tabular}
+
+Trong mô phỏng (bài TC-04), chuỗi này đọc ra 0x0E34 = 3\,636~mV.
+
+\section*{Ví dụ 3: xử lý kết quả lỗi}
+\begin{tabularx}{\textwidth}{@{}l L@{}}
+\toprule
+Cờ & Phần mềm nên làm \\
+\midrule
+\sig{NACK} (kèm \sig{DONE}) & Bus đã được thả bằng STOP, không cần gửi \sig{STO}. Thử lại từ đầu bằng lệnh có \sig{STA}. \\
+\sig{BUS_STUCK} & Ghi \sig{CMD} = \sig{RECOVER}, chờ \sig{REC_DONE}, xóa cờ rồi làm lại giao dịch. Hoặc đặt \sig{AUTO_REC} = 1 để lõi tự gỡ. \\
+\sig{REC_FAIL} & Target không nhả SDA dù đã có 9 xung: phải reset phần cứng hoặc cấp lại nguồn cho target. \\
+\sig{TIMEOUT} trong lệnh & SCL bị giữ quá lâu; báo lỗi lên tầng trên. Nếu kéo dài, SCL bị kẹt và chỉ phần cứng gỡ được. \\
+\sig{TIMEOUT} ngoài lệnh & CPU đã chậm quá hạn giữa hai byte và lõi đã cắt giao dịch bằng STOP; làm lại cả giao dịch. \\
+\sig{ARB_LOST} & Master khác đã thắng; chờ bus rảnh rồi làm lại cả giao dịch. \\
+\sig{CMD_REJ} & Lệnh sai hoặc ghi lúc lõi bận; kiểm lại trình tự phần mềm. \\
+\bottomrule
+\end{tabularx}
+\captionof{table}{Xử lý từng cờ lỗi.}
+
+% =================================================================== 8
+\chapter{Kiểm chứng}
+\label{ch:kiemchung}
+
+\section{Chiến lược}
+Kiểm chứng dựa trên bốn lớp, mỗi lớp bắt một kiểu lỗi mà lớp kia có thể bỏ sót:
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{Bài kiểm tra định hướng tự kiểm}: 22 bài TC-01 tới TC-22, mỗi bài tự so kết quả và in PASS hoặc FAIL. Bên cạnh điều kiện riêng của từng bài có hai bộ kiểm chạy suốt: bộ kiểm tra thời gian theo chuẩn I2C trên dây bus, và quy ước kết thúc lệnh áp lên mọi lệnh.
+  \item \textbf{Đo độ phủ chức năng}: một bộ theo dõi ghi lại trạng thái, cờ, lệnh và tình huống nào đã thật sự xảy ra.
+  \item \textbf{Cài thử lỗi}: sửa cố ý từng dòng RTL để chứng tỏ testbench bắt được lỗi, không chỉ chạy qua.
+  \item \textbf{Kiểm chứng hình thức}: chứng minh năm tính chất cho mọi chuỗi đầu vào, kể cả những chuỗi không ai nghĩ ra để viết bài.
+\end{enumerate}
+Cùng testbench chạy lại trên netlist sau tổng hợp (Mục~\ref{sec:gls}).
+
+\section{Môi trường testbench}
+Testbench đặt hai bản sao của lõi và một target mô hình lên cùng một bus mô phỏng (Hình~\ref{fig:tb}). Nó điều khiển lõi chỉ qua cổng APB, giống hệt cách phần mềm điều khiển, nên chạy được cả trên RTL lẫn trên netlist mà không sửa dòng nào.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,scale=0.95,transform shape,
+  b/.style={blk,minimum width=2.4cm,minimum height=1.0cm}]
+  \node[b,minimum height=4.2cm,minimum width=2.2cm,fill=shade] (top) at (0,-1.2) {\sig{tb_i2c_min}\\[2pt]\scriptsize chuỗi bài\\\scriptsize TC-01…22\\\scriptsize đếm lỗi};
+  \node[b] (m0) at (3.4,0) {BFM APB\\\scriptsize\sig{m0}};
+  \node[b] (m1) at (3.4,-2.4) {BFM APB\\\scriptsize\sig{m1}};
+  \node[b] (d0) at (6.6,0) {lõi \sig{dut0}};
+  \node[b] (d1) at (6.6,-2.4) {lõi \sig{dut1}};
+  \draw[->] (top.east |- m0) -- (m0);
+  \draw[->] (top.east |- m1) -- (m1);
+  \draw[<->] (m0) -- node[above,sm]{APB} (d0);
+  \draw[<->] (m1) -- node[above,sm]{APB} (d1);
+  \draw[very thick] (8.6,1.0) -- (8.6,-4.0) node[below,sm]{SCL};
+  \draw[very thick] (9.2,1.0) -- (9.2,-4.0) node[below,sm]{SDA};
+  \draw (d0.east) -- (9.2,0);  \fill (8.6,0) circle (1.5pt); \fill (9.2,0) circle (1.5pt);
+  \draw (d1.east) -- (9.2,-2.4); \fill (8.6,-2.4) circle (1.5pt); \fill (9.2,-2.4) circle (1.5pt);
+  \node[b,minimum width=2.6cm] (tg) at (11.5,0) {target mô hình\\\scriptsize địa chỉ 0x08};
+  \node[b,minimum width=2.6cm] (ck) at (11.5,-1.4) {bộ kiểm tra\\\scriptsize thời gian I2C};
+  \node[b,minimum width=2.6cm] (fl) at (11.5,-2.8) {nguồn lỗi\\\scriptsize kéo dây, gai};
+  \foreach \n in {tg,ck,fl} { \draw (\n.west) -- (9.2,0 |- \n.west); \fill (8.6,0 |- \n.west) circle (1.5pt); \fill (9.2,0 |- \n.west) circle (1.5pt); }
+  \node[sm,align=center] at (8.9,1.45) {AND có dây\\lên 300 ns};
+  \node[b,dashed,minimum width=2.4cm] (cov) at (5.0,-4.3) {bộ đo độ phủ\\\scriptsize\sig{cov_monitor}};
+  \draw[->,dashed] (cov.east) -| node[pos=0.8,right,sm]{nhìn tên bên trong} (d1.south);
+\end{tikzpicture}
+\caption{Testbench: hai lõi, mỗi lõi có một BFM APB riêng, một target, bộ kiểm tra thời gian và nguồn lỗi trên cùng hai dây. Bộ đo độ phủ chỉ chạy trên RTL.}
+\label{fig:tb}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Bus mô phỏng.} Mỗi dây là AND có dây của mọi thiết bị; khi không ai kéo, dây lên sau 300~ns (điện trở kéo lên và điện dung bus), cạnh xuống mất 10~ns. Testbench có thể tự kéo một dây xuống để giả lập linh kiện hỏng, và chèn gai 40~ns vào chân vào của \sig{dut0}.
+  \item \textbf{Hai lõi.} \sig{dut0} có mặt trong mọi bài; \sig{dut1} chỉ được bật ở các bài nhiều master (TC-14, TC-19, TC-22).
+  \item \textbf{BFM APB.} Mỗi BFM có task \sig{run} chạy trọn một lệnh: xóa \sig{FLAGS}, ghi \sig{TXDATA}, ghi \sig{CMD}, đọc \sig{STATUS} mỗi 1~µs tới khi hết bận, đọc \sig{FLAGS}, và kiểm quy ước kết thúc lệnh. Lệnh nào chưa xong sau 500~ms mô phỏng bị tính là treo.
+  \item \textbf{Target mô hình.} Bộ nhớ 256 byte kiểu thanh ghi; các nút lỗi gồm không trả lời, NACK byte thứ n, kéo dãn clock. Khi bị bỏ dở giữa byte đọc, nó tiếp tục giữ bit đang gửi, đúng kiểu treo bus cần gỡ.
+\end{itemize}
+
+\section{Bộ kiểm tra thời gian}
+Bộ kiểm tra theo dõi hai dây thật và báo mọi khoảng thời gian ngắn hơn mức tối thiểu của chuẩn I2C (Bảng~\ref{tab:checker}). Nó chỉ được tắt trong những đoạn testbench cố ý phá giao thức (reset giữa byte, SCL bị giữ, soft reset) và đoạn chạy \sig{PRESCALE} nhỏ hơn Fast-mode của TC-21.
+
+\begin{table}[htbp]
+\centering
+\caption{Các giới hạn tối thiểu mà bộ kiểm tra đo.}
+\label{tab:checker}
+\begin{tabular}{@{}l l r r@{}}
+\toprule
+Đại lượng & Ý nghĩa & Standard & Fast \\
+\midrule
+tLOW & Pha thấp của SCL & 4\,700~ns & 1\,300~ns \\
+tHIGH & Pha cao của SCL & 4\,000~ns & 600~ns \\
+tSU;STA & Từ SCL lên tới repeated START & 4\,700~ns & 600~ns \\
+tHD;STA & Từ START tới cạnh xuống đầu tiên của SCL & 4\,000~ns & 600~ns \\
+tSU;STO & Từ SCL lên tới STOP & 4\,000~ns & 600~ns \\
+tSU;DAT & SDA ổn định trước khi SCL lên & 250~ns & 100~ns \\
+tBUF & Bus rảnh giữa STOP và START kế tiếp & 4\,700~ns & 1\,300~ns \\
+T\textsubscript{SCL} & Chu kỳ SCL & 10\,000~ns & 2\,500~ns \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Danh sách bài kiểm tra}
+\begin{xltabular}{\textwidth}{@{}l L l l@{}}
+\caption{Các bài kiểm tra. Cả 22 bài đạt trên RTL và trên netlist; bộ kiểm tra thời gian báo 0 vi phạm, không lệnh nào bị treo.}\label{tab:tests}\\
+\toprule
+Bài & Nội dung & Yêu cầu & Số đo \\
+\midrule
+\endfirsthead
+\toprule
+Bài & Nội dung & Yêu cầu & Số đo \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+TC-01 & Giá trị reset của mọi thanh ghi, \sig{VERSION}, địa chỉ không tồn tại đọc ra 0, hai dây thả nổi & FR-12, 14 & \\
+TC-02 & Ghi một byte và nhiều byte; bus không bận sau STOP & FR-01, 03 & \\
+TC-03 & Đọc một byte và nhiều byte, ACK rồi NACK ở byte cuối & FR-02 & \\
+TC-04 & Repeated START: đọc điện áp cell 1 của BQ76952 & FR-03 & 3\,636~mV \\
+TC-05 & NACK địa chỉ và NACK dữ liệu: lõi tự phát STOP, bus được thả, \sig{STO} sau đó bị từ chối & FR-01 & \\
+TC-06 & Tần số SCL ở \sig{PRESCALE} 124 và 32, không vi phạm thời gian & FR-04 & 95,1; 316,5~kHz \\
+TC-07 & Target kéo dãn 50~µs sau mỗi ACK; dữ liệu vẫn đúng & FR-05 & \\
+TC-08 & Kéo dãn 3~ms quá \sig{TIMEOUT} 1~ms: \sig{TIMEOUT}, bus được thả & FR-08 & 1\,003~µs \\
+TC-09 & Gai 40~ns trên hai chân vào bị lọc & FR-06, 07 & \\
+TC-10 & Reset lõi lúc target đang gửi bit 0: \sig{BUS_STUCK}, rồi \sig{RECOVER} ra \sig{REC_DONE} & FR-09, 10 & 5 xung \\
+TC-11 & SDA bị giữ mãi: \sig{REC_FAIL} sau 9 lần thử STOP & FR-10 & 9 xung \\
+TC-12 & SCL bị giữ mãi: \sig{TIMEOUT} cho cả START và \sig{RECOVER} & FR-08, 10 & \\
+TC-13 & \sig{AUTO_REC} = 1: lệnh START gặp bus kẹt tự gỡ trong cùng lệnh & FR-15 & \\
+TC-14 & Hai master cùng phát, khác tốc độ: bên thua báo \sig{ARB_LOST}, bên thắng ghi đúng & FR-11 & \\
+TC-15 & Lệnh lúc bận, tổ hợp sai, \sig{EN} = 0, chưa giữ bus: \sig{CMD_REJ}, không có cạnh SCL; ghi 0 vào \sig{TIMEOUT} bị bỏ qua & FR-16, 08 & \\
+TC-16 & Soft reset giữa một byte: thả bus ngay, cấu hình giữ nguyên & FR-16 & \\
+TC-17 & Ngắt theo \sig{INT_EN}, hạ khi ghi 1 xóa cờ & FR-13 & \\
+TC-18 & Quy ước kết thúc lệnh trên mọi lệnh của mọi bài (chạy cuối) & Mục~\ref{sec:contract} & 126 lệnh \\
+TC-19 & Master B chờ STOP của master A chậm hơn rồi mới phát & FR-11 & \\
+TC-20 & CPU ngừng ra lệnh khi lõi giữ bus: STOP sau \sig{TIMEOUT}, cờ và ngắt & FR-08 & 1\,015~µs \\
+TC-21 & Lệnh \sig{STA+WR+STO}; \sig{RD+NACK} giữ bus; \sig{PRESCALE} 0 cho cùng SCL với 4; STOP ở \sig{PRESCALE} 12 trên bus 300~ns; ghi xóa cờ đúng chu kỳ có sự kiện mới & FR-02, 04, 13 & 920~ns \\
+TC-22 & Thua phân xử lúc phát repeated START và lúc phát STOP & FR-11 & \\
+\end{xltabular}
+
+Hai bài cuối được thêm để phủ những nhánh khó nhất. Ở TC-21, bài muốn đặt một lần ghi xóa cờ trúng đúng chu kỳ cờ \sig{DONE} được bật: lần chạy đầu đếm số chu kỳ từ lúc ghi \sig{CMD} tới khi \sig{irq} lên, lần chạy thứ hai giống hệt đặt lần ghi vào đúng chu kỳ đó. Ở TC-22, hai lõi cùng tốc độ, cùng khởi động và gửi cùng một byte địa chỉ, nên chạy khớp từng chu kỳ và cùng thắng địa chỉ; sau đó một lõi gửi bit 0 đúng lúc lõi kia phát repeated START.
+
+\section{Độ phủ chức năng}
+Bộ đo độ phủ là một module đỉnh thứ hai chạy song song với testbench. Mỗi chu kỳ pclk, nó nhìn tín hiệu bên trong cả hai lõi qua tên phân cấp và ghi lại bài nào đã kích hoạt mục nào. Kết quả: cả 62 mục đều đã được kích hoạt (Bảng~\ref{tab:cov}). Ở lần đo trước khi có TC-21 và TC-22, có 56/62 mục; sáu mục thiếu là hai lệnh, hai nhánh phân xử, việc kẹp \sig{PRESCALE} và luật ghi xóa cờ.
+
+\begin{table}[htbp]
+\centering
+\caption{Độ phủ chức năng đo trên RTL, gộp cả hai lõi.}
+\label{tab:cov}
+\begin{tabularx}{\textwidth}{@{}L r@{}}
+\toprule
+Nhóm mục & Đạt \\
+\midrule
+Trạng thái của bộ điều khiển byte & 7/7 \\
+Trạng thái của bộ tạo bit & 10/10 \\
+Thao tác gửi xuống bộ tạo bit (START, Sr, bit, STOP) & 4/4 \\
+Cờ trong \sig{FLAGS} & 8/8 \\
+Lệnh hợp lệ được chấp nhận & 9/9 \\
+Lý do từ chối lệnh & 4/4 \\
+Tình huống đặc biệt: kéo dãn, đồng bộ clock, thua phân xử ở bit, ở Sr, ở STOP, STOP tự động, giữ bus quá hạn, gai bị lọc, \sig{SOFT_RST} khi bận, kẹp \sig{PRESCALE}, ghi xóa trùng sự kiện, \dots & 20/20 \\
+\midrule
+Tổng & 62/62 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Lỗi cài thử}
+Một testbench đạt hết chưa chắc đã tốt; có thể nó không kiểm gì cả. Script \sig{tb/run_mutants.sh} chép RTL ra thư mục tạm, sửa đúng một dòng để cài một lỗi, rồi chạy lại cả 22 bài. Cả 9 lỗi đều bị bắt (Bảng~\ref{tab:mutants}); script trả mã lỗi nếu có lỗi nào lọt.
+
+\begin{table}[htbp]
+\centering
+\caption{Lỗi cài thử và các bài bắt được.}
+\label{tab:mutants}
+\begin{tabularx}{\textwidth}{@{}l L l l@{}}
+\toprule
+& Lỗi & Module & Bài trượt \\
+\midrule
+M1 & Bỏ kiểm tra phân xử trên bit dữ liệu & bit engine & TC-14, 18 \\
+M2 & Gỡ bus chỉ thử 3 lần thay vì 9 & byte ctrl & TC-10, 11 \\
+M3 & Không tự phát STOP khi gặp NACK & byte ctrl & TC-05, 14, … \\
+M4 & Chấp nhận ghi 0 vào \sig{TIMEOUT} & thanh ghi & TC-15, 16, 17 \\
+M5 & Bỏ giới hạn thời gian giữ bus & byte ctrl & TC-20 \\
+M6 & Bỏ cờ bận lấy từ START, STOP & giám sát bus & TC-19 \\
+M7 & STOP đọc SDA một lần, 1 tick sau khi thả (cách cũ) & bit engine & TC-21 \\
+M8 & Lệnh xóa cờ thắng sự kiện mới trong cùng chu kỳ & thanh ghi & TC-21 \\
+M9 & Bỏ kiểm SDA lúc chuẩn bị repeated START & bit engine & TC-22 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Kiểm chứng hình thức}
+\label{sec:formal}
+Mô phỏng chỉ thử những chuỗi lệnh có người viết ra. Kiểm chứng hình thức chứng minh một tính chất đúng với \emph{mọi} chuỗi đầu vào. Công cụ là SymbiYosys trên module đỉnh, với mọi đầu vào APB, \sig{scl_i}, \sig{sda_i} để tự do hoàn toàn và chỉ giả định reset một lần lúc đầu. Năm tính chất được chứng minh nằm ở Bảng~\ref{tab:props}; chúng được viết ngay cuối file RTL đỉnh, trong khối \sig{`ifdef FORMAL} mà tổng hợp và mô phỏng không đọc (Đoạn mã~\ref{lst:formal}).
+
+\begin{table}[htbp]
+\centering
+\caption{Các tính chất được chứng minh.}
+\label{tab:props}
+\begin{tabularx}{\textwidth}{@{}l L@{}}
+\toprule
+& Tính chất \\
+\midrule
+F1 & Sau một chu kỳ có \sig{EN} = 0 hoặc \sig{SOFT_RST}, lõi thả cả hai dây. \\
+F2 & Lõi rảnh và không giữ bus thì không kéo dây nào. \\
+F3 & Lõi rảnh mà đang giữ bus (chưa STOP) thì luôn giữ SCL thấp. \\
+F4 & Lệnh nào kết thúc (không do đặt lại) cũng có đúng một cờ kết quả; cờ kết quả chỉ xuất hiện đúng lúc lệnh kết thúc; \sig{NACK} chỉ đi kèm \sig{DONE}. \\
+F5 & Khi báo \sig{ARB_LOST}, \sig{TIMEOUT}, \sig{BUS_STUCK}, \sig{REC_DONE} hay \sig{REC_FAIL}, lõi đã thả cả hai dây. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Phần chứng minh dùng thuật toán PDR của ABC, không giới hạn độ sâu, và cho kết quả PASS sau khoảng 2 giây. Để không gian trạng thái nhỏ, nó dùng tham số thu nhỏ (\sig{PRESCALE_W} = 2, \sig{TIMEOUT_W} = 4, \sig{MIN_PRESCALE} = 0, \sig{FILTER_DEPTH} = 1). Các tính chất chỉ nói về trạng thái, cờ và chân ra chứ không nói về độ dài bộ đếm, nên cấu hình thật có cùng cấu trúc logic; nhưng về mặt chặt chẽ, chứng minh mới áp dụng cho cấu hình thu nhỏ.
+
+Để chắc chứng minh không đúng chỉ vì không có gì xảy ra, nhóm làm hai việc. Thứ nhất, công cụ tìm được vết dẫn tới từng cờ lỗi: tới \sig{BUS_STUCK} và \sig{TIMEOUT} sau 6 chu kỳ, tới \sig{REC_DONE} sau 18, tới \sig{ARB_LOST} sau 22. \sig{DONE} và \sig{REC_FAIL} cần một byte đầy đủ hoặc 9 lần thử STOP, hơn 100 chu kỳ, quá sâu cho cách tìm vết này; hai cờ đó được mô phỏng chứng tỏ ở TC-05 và TC-11. Thứ hai, ba lỗi được cài vào bản sao RTL (soft reset quên thả SDA, STOP quên hạ cờ giữ bus, lỗi bit báo cùng lúc hai cờ); cả ba đều làm chứng minh thất bại, đúng ở F2, F3 và F4.
+
+\begin{lstlisting}[caption={Các tính chất hình thức ở cuối \texttt{i2c\_master\_top.v} (rút gọn phần tìm vết).},label=lst:formal]
+`ifdef FORMAL
+    reg f_past = 1'b0;
+    always @(posedge pclk) f_past <= 1'b1;
+    always @(*) assume (presetn == f_past);      // reset once at start
+
+    wire [5:0] f_res = {ev_done, ev_arb, ev_tout, ev_stuck, ev_rdone, ev_rfail};
+    wire       f_end = ev_done | ev_arb | ev_tout | ev_rdone | ev_rfail;
+
+    always @(*) if (presetn) begin
+        if (!busy && !own) assert (!scl_oe && !sda_oe);            // F2
+        if (!busy && own)  assert (scl_oe);                        // F3
+        if (ev_arb || ev_tout || ev_rdone || ev_rfail || (ev_stuck && !busy))
+            assert (!scl_oe && !sda_oe);                           // F5
+        if (ev_nack) assert (ev_done);
+    end
+
+    always @(posedge pclk) if (f_past && $past(presetn)) begin
+        if ($past(srst)) assert (!scl_oe && !sda_oe);              // F1
+        if ($past(busy) && !busy && !$past(srst))                  // F4
+            assert (f_res != 6'd0 && (f_res & (f_res - 6'd1)) == 6'd0);
+        if (f_end) assert ($past(busy) && !busy);
+        if (ev_stuck) assert ($past(busy));
+    end
+`endif
+\end{lstlisting}
+
+\section{Lỗi tìm được nhờ kiểm chứng}
+Ba lỗi RTL được tìm ra trong quá trình kiểm chứng và đã sửa:
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{Đọc SDA khi phát STOP quá sớm.} Lõi cũ đọc SDA đúng một lần, 1 tick sau khi thả SDA. Khi viết TC-21 với \sig{PRESCALE} 4 (tick 100~ns) trên bus 300~ns, SDA chưa kịp lên, lõi tưởng có thiết bị khác giữ SDA và báo nhầm \sig{ARB_LOST}. Bản sửa coi STOP thành công nếu thấy SDA lên bất kỳ lúc nào trong khoảng nghỉ 2 tick (Đoạn mã~\ref{lst:stop}). Điều kiện được nới gấp đôi: với bus 300~ns ở 50~MHz cần \sig{PRESCALE} $\ge 10$ thay vì $\ge 20$; netlist còn nhỏ đi 24 cell vì bỏ được một bộ so sánh. Ở 100~kHz và 400~kHz cả hai bản đều đúng, nên lỗi không lộ ở các bài cũ.
+  \item \textbf{Đọc SDA ở cuối khoảng nghỉ.} Một bản trước đó đọc SDA ở cuối khoảng nghỉ; ở TC-19, master kia đã phát START hợp lệ đúng lúc đó, làm lõi tưởng STOP hỏng. Bản sửa ở mục (1) giải quyết luôn trường hợp này.
+  \item \textbf{Giá trị reset của TIMEOUT với tham số hẹp.} 1\,000\,000 cần 20 bit; khi dựng phần hình thức với \sig{TIMEOUT_W} = 4, giá trị reset bị cắt thành 0, trái với quy tắc ``\sig{TIMEOUT} không bao giờ bằng 0''. RTL nay lấy giá trị lớn nhất mà độ rộng cho phép khi \sig{TIMEOUT_W} $< 20$; ở cấu hình 24 bit giá trị reset không đổi.
+\end{enumerate}
+
+\begin{lstlisting}[caption={Phần cuối của STOP trong \texttt{i2c\_bit\_engine.v} sau khi sửa.},label=lst:stop]
+S_SUSTO:
+    if (cnt >= div) begin
+        sda_oe <= 1'b0;                  // release SDA: the STOP edge
+        rbit   <= 1'b0;
+        cnt    <= {DW{1'b0}};
+        state  <= S_BUF;
+    end else cnt <= cnt + 1'b1;
+
+S_BUF:                                   // SDA seen high at any time: the STOP
+    if (cnt >= div) begin                // happened, whatever the rise time
+        done  <= 1'b1;
+        state <= S_IDLE;
+    end else begin
+        if (sda) rbit <= 1'b1;
+        cnt <= cnt + 1'b1;
+    end
+\end{lstlisting}
+
+% =================================================================== 9
+\chapter{Tổng hợp và phân tích timing}
+\label{ch:tonghop}
+
+\section{Luồng frontend}
+Hình~\ref{fig:flow} là toàn bộ luồng từ RTL tới netlist cuối, chỉ gồm các bước trước layout. Yosys và ABC tổng hợp RTL sang cell của thư viện sky130\_fd\_sc\_hd theo góc điển hình. Vì Yosys không chèn buffer cho net đi thẳng từ cổng vào, một script nhỏ dựng cây buffer cho những net có hơn 10 tải; sau đó OpenROAD đổi cỡ cell để sửa vi phạm luật thiết kế và chèn trễ cho kiểm tra removal. Netlist cuối được kiểm bằng OpenSTA ở ba góc và chạy lại toàn bộ testbench.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,
+  b/.style={blk,minimum width=2.5cm,minimum height=1.25cm,font=\footnotesize}]
+  \node[b] (rtl) at (0,0) {RTL\\6 file Verilog};
+  \node[b] (ys)  at (3.1,0) {Yosys + ABC\\tổng hợp, góc tt};
+  \node[b] (ft)  at (6.2,0) {\sig{fanout_tree.py}\\cây buffer};
+  \node[b] (or)  at (9.3,0) {OpenROAD\\đổi cỡ, trễ hold\\góc ss};
+  \node[b] (nl)  at (12.4,0) {netlist cuối};
+  \node[b] (sta) at (10.85,-2.2) {OpenSTA\\tt, ss, ff};
+  \node[b] (gls) at (13.95,-2.2) {GLS Icarus\\22 bài};
+  \node[b] (sdc) at (3.1,-2.2) {\sig{i2c_min.sdc}};
+  \foreach \a/\c in {rtl/ys, ys/ft, ft/or, or/nl} \draw[->] (\a) -- (\c);
+  \draw[->] (nl) -- (sta); \draw[->] (nl) -- (gls);
+  \draw[->,dashed] (sdc) -- (ys);
+  \draw[->,dashed] (sdc.east) -- ++(5.6,0) -- (or.south);
+  \draw[->,dashed] (sdc.east) -- ++(5.6,0) |- ++(0,-0.9) -| (sta.south);
+\end{tikzpicture}
+\caption{Luồng frontend. Nét đứt: file ràng buộc timing dùng ở cả tổng hợp, sửa luật thiết kế và STA.}
+\label{fig:flow}
+\end{figure}
+
+\section{Ràng buộc timing}
+File \sig{synth/i2c_min.sdc} ràng buộc mọi cổng của lõi (Bảng~\ref{tab:sdc}). Các con số được chọn theo mặc định của PDK sky130 và theo vai trò của từng cổng trong hệ thống.
+
+\begin{table}[htbp]
+\centering
+\caption{Ràng buộc timing.}
+\label{tab:sdc}
+\begin{tabularx}{\textwidth}{@{}l l L@{}}
+\toprule
+Mục & Giá trị & Lý do \\
+\midrule
+Clock \sig{pclk} & 20~ns (50~MHz) & \sig{PRESCALE} reset 124 cho 100~kHz ở 50~MHz. \\
+Độ bất định setup / hold & 0,25 / 0,20~ns & Setup gồm jitter và độ lệch cây clock tương lai; hold so cùng một cạnh nên jitter triệt tiêu, chỉ còn độ lệch. \\
+Cạnh clock, derate & 0,15~ns; ±5\% & Clock lý tưởng trước khi có cây clock; sai khác trên chip. \\
+Bộ lái vào, tải ra & \sig{inv_2}; 33,4~fF & Mặc định của PDK cho mọi cổng vào và ra. \\
+Điện dung dây & wire-load ``Small'' & Chưa có layout nên lấy theo bảng của thư viện. \\
+Vào APB, \sig{presetn} & tối đa 6~ns, tối thiểu 0,2~ns & 30\% chu kỳ dành cho logic bên ngoài; tối thiểu bằng clock-to-Q nhanh nhất của một flip-flop sky130. \\
+Ra APB, \sig{irq} & tối đa 6~ns, tối thiểu 0 & Như trên, phía nhận. \\
+\sig{scl_i}, \sig{sda_i} & đường tối đa 20~ns, không kiểm hold & Không đồng bộ, vào bộ đồng bộ 2 flip-flop; chỉ giới hạn dây từ chân tới flip-flop đầu. \\
+\sig{scl_oe}, \sig{sda_oe} & trong 1 chu kỳ, không kiểm hold & Lõi đổi SDA cách cạnh SCL ít nhất một tick, nên trễ tới pad một chu kỳ vẫn giữ đúng thứ tự trên bus. \\
+Luật thiết kế & cạnh $\le$ 0,75~ns, fanout $\le$ 10 & Mặc định của PDK. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Kết quả tổng hợp}
+\begin{table}[htbp]
+\centering
+\caption{Kết quả tổng hợp. Cột ``Yosys'' là netlist ngay sau tổng hợp; cột ``cuối'' sau khi có cây buffer, đổi cỡ và trễ hold.}
+\label{tab:synth}
+\begin{tabular}{@{}l r r@{}}
+\toprule
+& Yosys & Cuối \\
+\midrule
+Tổng số cell & 1\,589 & 1\,624 \\
+\quad flip-flop (\sig{dfrtp}, \sig{dfstp}) & 263 & 263 \\
+\quad buffer & 184 & 216 \\
+\quad buffer trễ cho removal & -- & 3 \\
+\quad cổng tổ hợp và đảo & 1\,142 & 1\,142 \\
+Diện tích cell & 17\,752~µm² & 18\,036~µm² \\
+Latch & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Không có latch, không có net hai nguồn lái, không dùng cell nào mà PDK loại khỏi tổng hợp. Flip-flop chiếm 38\% diện tích; phần lớn là bộ đếm và thanh ghi rộng (\sig{TIMEOUT} 24 bit, bộ đếm giữ bus 24 bit, bộ đếm chờ SCL 24 bit, bộ đếm bus bị giữ 24 bit). Cờ dính và kiểm tra lệnh chỉ chiếm phần nhỏ.
+
+\section{Xử lý luật thiết kế trước layout}
+Netlist ngay sau Yosys có hai chỗ vi phạm luật thiết kế. Nặng nhất là \sig{presetn}: một cổng vào lái thẳng 263 chân reset, cạnh tín hiệu dài 6,25~ns ở góc chậm so với giới hạn 0,75~ns. Thứ hai là đầu ra bộ lọc SDA lái 11 tải, vượt fanout 10.
+
+Script \sig{fanout_tree.py} dựng cho mỗi net vượt fanout một cây buffer, mỗi buffer tối đa 10 tải: cây của \sig{presetn} có hai tầng với 30 buffer, net SDA có thêm 2 buffer. OpenROAD sau đó đổi cỡ 4 cell còn sát giới hạn. Khi cây reset đã nhanh, kiểm tra removal lộ ra đúng giá trị của nó: ở góc chậm, reset phải nhả muộn ít nhất 0,71~ns sau cạnh clock, mà cây mới chỉ trễ khoảng 0,52~ns. Trước đây removal ``đạt'' chỉ vì cạnh 6,25~ns nằm xa ngoài bảng tra của thư viện. OpenROAD chèn 3 buffer trễ ở gốc cây reset để sửa. Kết quả: 0 vi phạm luật thiết kế ở cả ba góc, đổi lại 35 cell và 1,6\% diện tích.
+
+\section{Kết quả phân tích timing}
+OpenSTA kiểm netlist cuối ở ba góc với clock lý tưởng (Bảng~\ref{tab:sta}). Mọi điểm cuối đều có ràng buộc. Đường chậm nhất ở góc chậm là một đường từ flip-flop tới flip-flop, còn dư 4,23~ns; hold nhỏ nhất là 0,034~ns ở góc nhanh, giữa hai flip-flop của bộ đồng bộ nối thẳng với nhau, dạng đường hold ngắn nhất có thể có.
+
+\begin{table}[htbp]
+\centering
+\caption{Slack xấu nhất (ns) theo nhóm đường ở 50~MHz. ``Bất đồng bộ'' là recovery và removal của reset.}
+\label{tab:sta}
+\begin{tabular}{@{}l rr rr rr@{}}
+\toprule
+& \multicolumn{2}{c}{tt} & \multicolumn{2}{c}{ss} & \multicolumn{2}{c}{ff} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Nhóm đường & setup & hold & setup & hold & setup & hold \\
+\midrule
+Vào $\rightarrow$ flip-flop & 10,81 & 0,23 & 7,04 & 0,46 & 12,01 & 0,16 \\
+Flip-flop $\rightarrow$ ra & 11,55 & 0,38 & 9,12 & 0,92 & 12,50 & 0,18 \\
+Vào $\rightarrow$ ra & 6,15 & 0,51 & 4,50 & 0,94 & 6,82 & 0,34 \\
+Flip-flop $\rightarrow$ flip-flop & 12,39 & 0,15 & 4,23 & 0,48 & 15,26 & 0,034 \\
+Bất đồng bộ (reset) & 13,23 & 0,12 & 12,81 & 0,16 & 13,39 & 0,11 \\
+\midrule
+Xấu nhất & 6,15 & 0,12 & 4,23 & 0,16 & 6,82 & 0,034 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tần số tối đa và công suất ước lượng. Công suất tính không theo vector: đầu vào dữ liệu đổi mức ở 10\% số chu kỳ, hoạt động lan qua logic; chưa có cây clock nên công suất cây clock chưa được tính.}
+\label{tab:pwr}
+\begin{tabular}{@{}l r r r@{}}
+\toprule
+& tt & ss & ff \\
+\midrule
+Chu kỳ nhỏ nhất & 7,61~ns & 15,77~ns & 4,74~ns \\
+Tần số tối đa & 131~MHz & 63~MHz & 211~MHz \\
+Công suất tổng & 0,98~mW & 0,77~mW & 1,14~mW \\
+\quad flip-flop & 64\% & 63\% & 65\% \\
+\quad logic tổ hợp & 36\% & 37\% & 35\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Tần số tối đa bị giới hạn bởi đường từ flip-flop tới flip-flop; ngay ở góc chậm lõi vẫn dư 26\% so với 50~MHz. Công suất do flip-flop chiếm phần lớn vì mọi flip-flop nhận clock ở mọi chu kỳ; phần lớn thời gian lõi chỉ đếm, nên đây là chỗ đầu tiên để giảm nếu cần, ví dụ bằng cổng clock.
+
+\section{Độ nhạy theo giả định}
+Một số con số trong file ràng buộc là giả định về hệ thống. Bảng~\ref{tab:sweep} đổi từng giả định một và chạy lại STA để xem kết luận có còn đứng không.
+
+\begin{table}[htbp]
+\centering
+\caption{Slack setup / hold xấu nhất (ns) khi đổi từng giả định.}
+\label{tab:sweep}
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+Trường hợp & tt & ss & ff \\
+\midrule
+Danh nghĩa (như file SDC) & 6,15 / 0,12 & 4,23 / 0,16 & 6,82 / 0,03 \\
+Trễ vào, ra APB 20\% chu kỳ (4~ns) & 10,15 / 0,12 & 4,23 / 0,16 & 10,82 / 0,03 \\
+Trễ vào, ra APB 40\% (8~ns) & 2,15 / 0,12 & 0,50 / 0,16 & 2,82 / 0,03 \\
+Trễ vào, ra APB 45\% (9~ns) & 0,15 / 0,12 & $-$1,50 / 0,16 & 0,82 / 0,03 \\
+Độ bất định setup 0,5~ns & 5,90 / 0,12 & 3,98 / 0,16 & 6,57 / 0,03 \\
+Độ bất định setup 1,0~ns & 5,40 / 0,12 & 3,48 / 0,16 & 6,07 / 0,03 \\
+Độ bất định hold 0,25~ns & 6,15 / 0,07 & 4,23 / 0,11 & 6,82 / $-$0,02 \\
+Trễ vào tối thiểu 0 & 6,15 / $-$0,08 & 4,23 / $-$0,04 & 6,82 / $-$0,09 \\
+Derate ±10\% & 6,08 / 0,09 & 3,51 / 0,11 & 6,77 / 0,02 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Setup chịu được cả khi logic bên ngoài lấy tới 40\% chu kỳ ở mỗi phía. Hold mỏng hơn ở hai chỗ: cặp flip-flop đồng bộ ở góc nhanh, và đường reset khi giả định tín hiệu reset đến ngay sau cạnh clock (trễ vào tối thiểu 0). Cả hai đều phụ thuộc cây clock và cây reset thật, nên được ghi vào mục bàn giao.
+
+\section{Mô phỏng mức cổng}
+\label{sec:gls}
+Script \sig{synth/gls.sh} thay RTL bằng netlist cuối, dùng mô hình Verilog của cell sky130 với độ trễ đơn vị, đặt hai bản netlist chung một bus như hai lõi RTL, và chạy nguyên testbench. Cả 22 bài đạt, 0 vi phạm thời gian, 126 lệnh đúng quy ước. Mọi số đo giống RTL, trừ chu kỳ SCL dài hơn đúng 20~ns, tức một chu kỳ pclk: trong RTL, SCL lên đúng vào một cạnh clock, còn trên netlist flip-flop có trễ nên SCL lên ngay sau cạnh đó và được thấy muộn một chu kỳ (Bảng~\ref{tab:fscl}).
+
+\section{Bàn giao cho bước sau}
+\label{sec:handoff}
+Đồ án dừng ở netlist đã kiểm. Những điểm sau chỉ kiểm được khi có layout và cây clock thật, nên được ghi lại để bàn giao:
+\begin{itemize}
+  \item Cây reset sẽ được dựng lại khi đặt cell; removal phải được kiểm lại với clock thật và cần trễ cây reset ít nhất khoảng 0,7~ns ở góc chậm.
+  \item Cặp flip-flop đồng bộ của SCL và SDA chỉ dư 0,034~ns hold ở góc nhanh với clock lý tưởng; cần kiểm lại sau khi có cây clock.
+  \item Trễ vào, ra APB (30\% chu kỳ mỗi phía) là giả định, cần đối chiếu với hệ thống thật.
+  \item Các buffer chèn trước layout chỉ là ước lượng; dây thật có thể làm thay đổi cả số buffer lẫn slack.
+\end{itemize}
+
+% =================================================================== 10
+\chapter{Kết luận và hướng phát triển}
+\label{ch:ketluan}
+
+\section{Kết quả đạt được}
+\begin{table}[htbp]
+\centering
+\caption{Tiêu chí chấp nhận.}
+\label{tab:accept}
+\begin{tabularx}{\textwidth}{@{}L l@{}}
+\toprule
+Tiêu chí & Tình trạng \\
+\midrule
+Đủ 16 yêu cầu FR-01 tới FR-16, mỗi yêu cầu có bài kiểm tra & Đạt (Phụ lục~\ref{app:trace}) \\
+RTL qua lint không còn cảnh báo; tổng hợp không có latch hay hai nguồn lái & Đạt \\
+Toàn bộ bài kiểm tra đạt trên RTL và trên netlist & Đạt: 22/22 cả hai \\
+Độ phủ chức năng & 62/62 \\
+Lỗi cài thử bị bắt & 9/9 \\
+Tính chất thả bus và kết thúc lệnh chứng minh hình thức & Đạt, trên tham số thu nhỏ \\
+Mọi cổng có ràng buộc; STA đạt setup, hold, recovery, removal ở ba góc, 50~MHz & Đạt \\
+Không vi phạm luật thiết kế ở ba góc & Đạt \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Lõi đạt mục tiêu chính của đồ án: mọi lần chờ đều có giới hạn và không thể tắt; mọi lệnh đều kết thúc với đúng một kết quả, và điều này được chứng minh chứ không chỉ được thử; bus kẹt do target giữ SDA được phát hiện và gỡ; lõi không bao giờ tự giữ bus vô hạn, kể cả khi target trả NACK hay phần mềm ngừng giữa giao dịch.
+
+\section{Cải tiến so với bản nháp}
+\label{sec:caitien}
+\begin{tabularx}{\textwidth}{@{}l L l@{}}
+\toprule
+Cải tiến & Gỡ được điểm yếu & Kiểm bằng \\
+\midrule
+Tự phát STOP khi gặp NACK & Bus bị giữ khi target không trả lời & TC-05, TC-14 \\
+Không cho tắt timeout & Chờ vô hạn khi \sig{TIMEOUT} = 0 & TC-15 \\
+Giới hạn thời gian giữ bus chờ CPU & CPU treo giữa giao dịch làm treo bus & TC-20 \\
+Mỗi xung gỡ bus là một lần thử STOP & STOP hỏng khi gỡ bus & TC-10, TC-11 \\
+Theo dõi SDA suốt khoảng nghỉ của STOP & STOP đúng bị báo \sig{ARB_LOST} khi bus lên chậm & TC-21 \\
+\bottomrule
+\end{tabularx}
+\captionof{table}{Các cải tiến so với bản nháp v0.1.}
+
+\section{Hạn chế}
+\begin{tabularx}{\textwidth}{@{}L L@{}}
+\toprule
+Hạn chế & Khi nào thành vấn đề \\
+\midrule
+Không có FIFO: CPU ra lệnh cho từng byte, lõi giữ SCL thấp giữa hai lệnh & CPU chậm giữa hai byte làm giao dịch bị cắt bằng STOP. Với BQ76952, CPU phải trả lời mỗi byte trong 10~ms. \\
+Chỉ phát hiện bus kẹt khi có lệnh START & Bus treo lúc rảnh thì phần mềm chỉ biết khi giao dịch kế tiếp thất bại. \\
+Chỉ có gỡ mức 1 (9 lần thử STOP) & Target không nhả SDA dù có thêm xung clock. \\
+STOP không lên thì báo \sig{ARB_LOST}, theo bản nháp & Trên bo một master, trường hợp này thực ra là SDA bị target giữ. \\
+STOP chỉ được nhận ra nếu SDA lên trong 2 tick & Bus quá chậm so với tick: với bus 300~ns ở 50~MHz cần \sig{PRESCALE} $\ge$ 10. \\
+Tỉ lệ SCL 50\% cố định & Fast-mode chỉ khoảng 380~kHz danh định, 316~kHz đo được. \\
+Không gỡ được SCL kẹt & Target treo trong lúc kéo dãn; đây là giới hạn của chính giao thức I2C. \\
+\bottomrule
+\end{tabularx}
+\captionof{table}{Hạn chế của bản tối giản.}
+
+\section{Hướng phát triển}
+Các hạn chế trên là lý do để nâng cấp lên bản đầy đủ của đồ án: một lệnh cho cả giao dịch với hai FIFO 16 byte, khối giám sát báo treo cả khi lõi rảnh, gỡ mức 2 (giữ SCL thấp 35~ms để target tự đặt lại giao diện), mã lỗi riêng cho SDA kẹt, và thời gian SCL thấp, cao đặt riêng. Ở phía kiểm chứng, bước kế tiếp hợp lý là thêm bài sinh lệnh ngẫu nhiên có ràng buộc, chứng minh hình thức trên tham số thật hoặc thêm tính chất về thời gian (\sig{BUSY} luôn về 0 sau một số chu kỳ giới hạn), và chạy GLS có trễ thật lấy từ STA.
+
+% =================================================================== PHỤ LỤC
+\appendix
+\chapter{Cấu trúc thư mục và cách chạy lại}
+\label{app:run}
+\begin{lstlisting}[language={},numbers=none,caption={Cấu trúc thư mục \texttt{i2c\_min}.}]
+rtl/            6 Verilog modules, filelist.f (compile order)
+tb/             testbench, coverage monitor, run_*.sh scripts
+tb/formal/      SymbiYosys file for the formal check
+log/rtl/        logs of lint, simulation, mutants, formal
+synth/          SDC, synthesis, fanout tree, repair, STA, GLS, netlist, reports
+docs/           specification, testbench and timing documents, this report
+\end{lstlisting}
+
+\begin{tabularx}{\textwidth}{@{}l L l@{}}
+\toprule
+Lệnh & Làm gì & Thời gian \\
+\midrule
+\sig{tb/run_rtl.sh} & Lint Verilator, mô phỏng RTL 22 bài kèm độ phủ chức năng & khoảng 15~s \\
+\sig{tb/run_mutants.sh} & Cài từng lỗi trong 9 lỗi rồi chạy lại cả 22 bài & khoảng 1~phút \\
+\sig{tb/run_formal.sh} & Chứng minh hình thức và tìm vết tới các cờ lỗi & khoảng 10~s \\
+\sig{synth/run.sh} & Tổng hợp Yosys, cây buffer, sửa luật thiết kế & khoảng 30~s \\
+\sig{synth/sta.sh} & STA ba góc theo \sig{synth/i2c_min.sdc} & khoảng 10~s \\
+\sig{synth/sweep.sh} & Quét các giả định trong file ràng buộc & khoảng 1~phút \\
+\sig{synth/gls.sh} & 22 bài trên netlist cuối & khoảng 2~phút \\
+\bottomrule
+\end{tabularx}
+\captionof{table}{Các script, chạy từ thư mục gốc. Công cụ: Icarus Verilog, Verilator, Yosys, SymbiYosys, OpenROAD (gồm OpenSTA).}
+
+\chapter{Truy vết yêu cầu}
+\label{app:trace}
+\begin{xltabular}{\textwidth}{@{}l L l@{}}
+\caption{Yêu cầu của bản nháp và bài kiểm tra tương ứng.}\label{tab:trace}\\
+\toprule
+Mã & Yêu cầu & Kiểm bằng \\
+\midrule
+\endfirsthead
+\toprule
+Mã & Yêu cầu & Kiểm bằng \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+FR-01 & Ghi một byte tới target địa chỉ 7 bit và kiểm target trả ACK hay NACK & TC-02, 05 \\
+FR-02 & Đọc một byte; phần mềm chọn trả ACK hay NACK & TC-03, 21 \\
+FR-03 & Tạo START, repeated START và STOP đúng chuẩn; ghép nhiều byte bằng nhiều lệnh & TC-02 tới 04 \\
+FR-04 & Tần số SCL đặt bằng \sig{PRESCALE}: 100~kHz và tối đa khoảng 380~kHz danh định & TC-06, 21 \\
+FR-05 & Khi target kéo dãn clock, chỉ đi tiếp khi thấy SCL thật sự cao & TC-07 \\
+FR-06 & Hai flip-flop đồng bộ cho mỗi chân \sig{scl_i}, \sig{sda_i} & mọi bài \\
+FR-07 & Bộ lọc gai bật, tắt được bằng thanh ghi & TC-09 \\
+FR-08 & Timeout cho mọi lần chờ; cờ \sig{TIMEOUT} & TC-08, 12, 15, 20 \\
+FR-09 & Phát hiện bus kẹt; cờ \sig{BUS_STUCK} & TC-10 \\
+FR-10 & Gỡ bus: tối đa 9 xung, mỗi xung một lần thử STOP; \sig{REC_DONE} hoặc \sig{REC_FAIL} & TC-10, 11 \\
+FR-11 & Phát hiện thua phân xử bằng cách so SDA phát với SDA đọc lại & TC-14, 19, 22 \\
+FR-12 & Giao diện thanh ghi APB 32 bit, không có chu kỳ chờ & TC-01 \\
+FR-13 & Một ngắt mức gộp từ các cờ, có mặt nạ từng cờ & TC-17, 21 \\
+FR-14 & Chân open-drain tách riêng \sig{_i}, \sig{_o}, \sig{_oe}; không dùng chân hai chiều & mọi bài \\
+FR-15 & Tự gỡ bus khi phát hiện \sig{BUS_STUCK} (\sig{AUTO_REC}) & TC-13 \\
+FR-16 & Soft reset; từ chối lệnh sai hoặc lệnh lúc bận (\sig{CMD_REJ}) & TC-15, 16 \\
+\end{xltabular}
+
+\end{document}

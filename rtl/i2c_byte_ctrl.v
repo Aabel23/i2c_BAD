@@ -7,7 +7,7 @@
 // exactly one of REC_DONE, REC_FAIL, TIMEOUT. With AUTO_REC = 1 a BUS_STUCK is
 // followed by a recovery in the same command. On every error the lines are
 // released. Without STO the core keeps the bus (SCL held low) until the next command.
-// Changes from the draft v0.1 (docs section 11.3):
+// Changes from the draft v0.1 (docs section 12):
 //   - a WR that reads NACK sends a STOP by itself, then ends with DONE + NACK
 //   - holding the bus with no CPU command for TIMEOUT cycles sends a STOP by
 //     itself and raises TIMEOUT (BUSY = 1 during that STOP)

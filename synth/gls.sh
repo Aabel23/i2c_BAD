@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gate-level simulation: the full testbench TC-01..TC-20 on two copies of the netlist.
+# Gate-level simulation: the full testbench TC-01..TC-22 on two copies of the netlist.
 # ./synth/gls.sh   (run ./synth/run.sh first; log: synth/reports/gls.log)
 set -e
 cd "$(dirname "$0")"
