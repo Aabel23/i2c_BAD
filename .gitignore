@@ -3,3 +3,4 @@
 __pycache__/
 tb/build/
 tb/formal/i2c_min/
+docs/bao_cao/*.log

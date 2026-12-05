@@ -1,4 +1,4 @@
-tb_i2c_min: minimal I2C master, TC-01..TC-22
+tb_i2c_min: self-recovering I2C master, TC-01..TC-22
 TC-01 reset values, VERSION, bus released
   PASS
 TC-02 write one byte and several bytes

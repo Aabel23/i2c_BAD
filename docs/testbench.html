@@ -1,4 +1,4 @@
-<title>Testbench I2C tối giản</title>
+<title>Testbench lõi I2C master</title>
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -90,24 +90,23 @@ pre{font-family:var(--mono); font-size:13.5px; background:var(--faint); padding:
     <li><a href="#s4"><span class="n">4</span>Mô tả từng bài</a></li>
     <li><a href="#s5"><span class="n">5</span>Độ phủ đo được</a></li>
     <li><a href="#s6"><span class="n">6</span>Lỗi cài thử</a></li>
-    <li><a href="#s7"><span class="n">7</span>Kiểm chứng hình thức</a></li>
-    <li><a href="#s8"><span class="n">8</span>Chạy trên netlist</a></li>
-    <li><a href="#s9"><span class="n">9</span>Hạn chế, hướng mở rộng</a></li>
+    <li><a href="#s7"><span class="n">7</span>Chạy trên netlist</a></li>
+    <li><a href="#s8"><span class="n">8</span>Hạn chế, hướng mở rộng</a></li>
   </ol>
 </nav>
 
 <main>
 <header class="title">
-  <p class="kicker">Đồ án thiết kế vi mạch · Nhóm 3 · nhánh tối giản</p>
-  <h1>Testbench của lõi I2C master tối giản</h1>
-  <p class="sub">Testbench dựng những gì quanh lõi khi chạy mô phỏng, cách nó tự phán đạt hay trượt, và 22 bài kiểm tra TC-01 tới TC-22: mỗi bài kiểm gì, làm thế nào, khi nào thì đạt. Cuối tài liệu là phần kiểm chứng hình thức.</p>
+  <p class="kicker">Đồ án thiết kế vi mạch · Nhóm 3</p>
+  <h1>Testbench của lõi I2C master</h1>
+  <p class="sub">Testbench dựng những gì quanh lõi khi chạy mô phỏng, cách nó tự phán đạt hay trượt, và 22 bài kiểm tra TC-01 tới TC-22: mỗi bài kiểm gì, làm thế nào, khi nào thì đạt.</p>
   <p class="meta">Tài liệu kiểm chứng · lõi bản 0.3 · 05/12/2026 · thư mục <code>tb/</code> · đặc tả ở <a href="i2c_min.html">i2c_min.html</a></p>
 </header>
 
 <div class="summary">
   <p><strong>Tóm tắt.</strong> Testbench đặt hai bản sao của lõi và một target mô hình lên cùng một bus I2C mô phỏng. Nó điều khiển lõi chỉ qua bus APB, giống hệt cách phần mềm điều khiển. Nhờ vậy cùng một testbench chạy được cả trên RTL lẫn trên netlist sau tổng hợp.</p>
   <p>Mọi kết quả đều được tự kiểm, không cần xem dạng sóng. Testbench có ba lớp kiểm tra: các điều kiện riêng của từng bài, một bộ kiểm tra giao thức đo thời gian trên dây theo chuẩn I2C, và quy ước kết thúc lệnh áp lên cả 126 lệnh.</p>
-  <p>Kết quả: 22/22 bài đạt trên RTL và trên netlist; 0 vi phạm giao thức; không lệnh nào bị treo. Độ phủ chức năng đạt 62/62 mục. Cả 9 lỗi cài thử vào RTL đều bị bắt. Kiểm chứng hình thức chứng minh năm tính chất về thả bus và kết thúc lệnh cho mọi chuỗi đầu vào (mục 7). Bài TC-21 tìm ra một lỗi RTL ở lần đọc SDA khi phát STOP, đã sửa.</p>
+  <p>Kết quả: 22/22 bài đạt trên RTL và trên netlist; 0 vi phạm giao thức; không lệnh nào bị treo. Độ phủ chức năng đạt 62/62 mục. Cả 9 lỗi cài thử vào RTL đều bị bắt. Bài TC-21 tìm ra một lỗi RTL ở lần đọc SDA khi phát STOP, đã sửa.</p>
 </div>
 
 <!-- 1 -->
@@ -123,11 +122,10 @@ pre{font-family:var(--mono); font-size:13.5px; background:var(--faint); padding:
   <tbody>
     <tr><td class="mono">tb/run_rtl.sh</td><td>Lint Verilator, rồi mô phỏng RTL cả 22 bài kèm bộ đo độ phủ (mục 5); nhật ký ở <code>log/rtl/</code></td><td class="nw">khoảng 15 giây</td></tr>
     <tr><td class="mono">tb/run_mutants.sh</td><td>Cài từng lỗi vào một bản sao RTL rồi chạy lại cả 22 bài (mục 6)</td><td class="nw">khoảng 1 phút</td></tr>
-    <tr><td class="mono">tb/run_formal.sh</td><td>Chứng minh hình thức và tìm vết tới các cờ lỗi (mục 7)</td><td class="nw">khoảng 10 giây</td></tr>
-    <tr><td class="mono">synth/gls.sh</td><td>Chạy cả 22 bài trên netlist sau tổng hợp (mục 8)</td><td class="nw">khoảng 2 phút</td></tr>
+    <tr><td class="mono">synth/gls.sh</td><td>Chạy cả 22 bài trên netlist sau tổng hợp (mục 7)</td><td class="nw">khoảng 2 phút</td></tr>
   </tbody>
 </table></div>
-<p class="cap">Bảng 1. Các script, chạy từ thư mục gốc. Mô phỏng dùng Icarus Verilog, kiểm chứng hình thức dùng SymbiYosys; GLS cần chạy <code>synth/run.sh</code> trước để có netlist.</p>
+<p class="cap">Bảng 1. Các script, chạy từ thư mục gốc. Mô phỏng dùng Icarus Verilog; GLS cần chạy <code>synth/run.sh</code> trước để có netlist.</p>
 
 <h3><span class="n">1.3</span>Thuật ngữ</h3>
 <div class="tbl"><table>
@@ -367,7 +365,7 @@ pre{font-family:var(--mono); font-size:13.5px; background:var(--faint); padding:
     <tr><td class="id"><a href="#tc22">TC-22</a></td><td>Thua phân xử lúc phát Sr và lúc phát STOP</td><td class="nw">FR-11</td><td></td></tr>
   </tbody>
 </table></div>
-<p class="cap">Bảng 5. Danh sách bài. Số đo lấy từ lần chạy RTL; mục 8 có số đo trên netlist.</p>
+<p class="cap">Bảng 5. Danh sách bài. Số đo lấy từ lần chạy RTL; mục 7 có số đo trên netlist.</p>
 
 <section class="tc" id="tc01">
 <h3><span class="n">TC-01</span>Giá trị reset, VERSION, bus thả nổi</h3>
@@ -722,34 +720,9 @@ pre{font-family:var(--mono); font-size:13.5px; background:var(--faint); padding:
 
 <!-- 7 -->
 <section id="s7">
-<h2><span class="n">7</span>Kiểm chứng hình thức</h2>
-<p>Mô phỏng chỉ thử những chuỗi lệnh có người viết ra. Kiểm chứng hình thức chứng minh một tính chất đúng với <em>mọi</em> chuỗi đầu vào. File <code>tb/formal/i2c_min.sby</code> chạy SymbiYosys trên <code>i2c_master_top</code>, để mọi đầu vào APB, <code>scl_i</code>, <code>sda_i</code> tự do hoàn toàn và chỉ giả định reset một lần lúc đầu. Các thuộc tính nằm cuối <code>rtl/i2c_master_top.v</code>, trong khối <code>`ifdef FORMAL</code>, nên tổng hợp và mô phỏng không thấy chúng.</p>
-<div class="tbl"><table>
-  <thead><tr><th>Thuộc tính</th><th>Nội dung</th></tr></thead>
-  <tbody>
-    <tr><td class="nw">F1</td><td>Sau một chu kỳ có <code>EN</code> = 0 hoặc <code>SOFT_RST</code>, lõi thả cả hai dây.</td></tr>
-    <tr><td class="nw">F2</td><td>Lõi rảnh và không giữ bus thì không kéo dây nào.</td></tr>
-    <tr><td class="nw">F3</td><td>Lõi rảnh mà đang giữ bus (chưa STOP) thì luôn giữ SCL thấp.</td></tr>
-    <tr><td class="nw">F4</td><td>Lệnh nào kết thúc (không do reset) cũng có đúng một cờ kết quả; cờ kết quả chỉ xuất hiện đúng lúc lệnh kết thúc; <code>NACK</code> chỉ đi kèm <code>DONE</code>.</td></tr>
-    <tr><td class="nw">F5</td><td>Khi báo <code>ARB_LOST</code>, <code>TIMEOUT</code>, <code>BUS_STUCK</code>, <code>REC_DONE</code> hay <code>REC_FAIL</code>, lõi đã thả cả hai dây.</td></tr>
-  </tbody>
-</table></div>
-<p class="cap">Bảng 9. Các thuộc tính được chứng minh. F4 là quy ước kết thúc lệnh của mục 2.6, nay đúng cho mọi chuỗi lệnh chứ không chỉ 126 lệnh của testbench.</p>
-<p>Script <code>tb/run_formal.sh</code> chạy hai phần:</p>
-<ul>
-  <li><strong>Chứng minh</strong> bằng thuật toán PDR của ABC, không giới hạn độ sâu. Kết quả: PASS sau khoảng 2 giây, nghĩa là năm tính chất đúng với mọi chuỗi đầu vào, dài bao nhiêu cũng vậy.</li>
-  <li><strong>Tìm vết</strong> bằng smtbmc với yices: tìm một chuỗi đầu vào dẫn tới từng cờ lỗi, để chắc các nhánh lỗi của F4, F5 không đúng chỉ vì không bao giờ xảy ra. Vết tới <code>BUS_STUCK</code> và <code>TIMEOUT</code> dài 6 chu kỳ, tới <code>REC_DONE</code> 18 chu kỳ, tới <code>ARB_LOST</code> 22 chu kỳ. <code>DONE</code> và <code>REC_FAIL</code> cần một byte đầy đủ hoặc 9 lần thử STOP, tức hơn 100 chu kỳ kể cả ở tick nhỏ nhất; ở độ sâu đó mỗi bước tìm vết mất gần một phút, nên script không tìm vết cho hai cờ này. Chúng được mô phỏng chứng tỏ ở TC-05 và TC-11.</li>
-</ul>
-<p>Để không gian trạng thái nhỏ, phần hình thức dùng tham số thu nhỏ: <code>PRESCALE_W</code> = 2, <code>TIMEOUT_W</code> = 4, <code>MIN_PRESCALE</code> = 0, <code>FILTER_DEPTH</code> = 1, <code>IDLE_CYC</code> = 6. Các thuộc tính chỉ nói về trạng thái, cờ và chân ra chứ không nói về độ dài bộ đếm, nên cấu hình thật có cùng cấu trúc logic; nhưng về mặt chặt chẽ, chứng minh mới áp dụng cho cấu hình thu nhỏ.</p>
-<p>Để chắc chứng minh thật sự kiểm được gì, ba lỗi được cài thử vào bản sao RTL: <code>SOFT_RST</code> quên thả SDA, STOP quên hạ cờ giữ bus, lỗi bit báo cùng lúc hai cờ. Cả ba đều làm chứng minh thất bại, đúng ở thuộc tính F2, F3, F4.</p>
-<p>Lúc dựng phần này lộ thêm một chỗ cần sửa trong RTL: giá trị reset <code>TIMEOUT</code> = 1&nbsp;000&nbsp;000 cần ít nhất 20 bit, nên với <code>TIMEOUT_W</code> nhỏ hơn nó bị cắt và có thể thành 0, trái quy tắc "<code>TIMEOUT</code> không bao giờ bằng 0". RTL nay lấy giá trị lớn nhất mà độ rộng cho phép khi <code>TIMEOUT_W</code> &lt; 20. Ở cấu hình mặc định 24 bit, giá trị reset không đổi.</p>
-</section>
-
-<!-- 8 -->
-<section id="s8">
-<h2><span class="n">8</span>Chạy trên netlist</h2>
+<h2><span class="n">7</span>Chạy trên netlist</h2>
 <p>Script <code>synth/gls.sh</code> thay RTL bằng netlist do Yosys tổng hợp, dùng mô hình Verilog của các cell sky130 với độ trễ đơn vị 1 ns mỗi cell. Hai bản netlist được đặt chung một bus như hai lõi RTL. Testbench giữ nguyên.</p>
-<p>Netlist dùng ở đây được tổng hợp lại từ RTL đã sửa, theo ràng buộc timing ở <a href="rang_buoc_timing.html">rang_buoc_timing.html</a>: 1&nbsp;589 cell, 263 flip-flop.</p>
+<p>Netlist dùng ở đây được tổng hợp lại từ RTL đã sửa, theo ràng buộc timing ở <a href="rang_buoc_timing.html">rang_buoc_timing.html</a>, có cây buffer cho reset: 1&nbsp;624 cell, 263 flip-flop.</p>
 <div class="tbl"><table>
   <thead><tr><th>Số đo</th><th class="num">RTL</th><th class="num">Netlist</th></tr></thead>
   <tbody>
@@ -765,20 +738,19 @@ pre{font-family:var(--mono); font-size:13.5px; background:var(--faint); padding:
     <tr><td>Số lệnh kiểm quy ước (TC-18)</td><td class="num">126</td><td class="num">126</td></tr>
   </tbody>
 </table></div>
-<p class="cap">Bảng 10. So sánh RTL và netlist.</p>
+<p class="cap">Bảng 9. So sánh RTL và netlist.</p>
 <p>Chu kỳ SCL trên netlist dài hơn RTL đúng 20 ns, tức một chu kỳ pclk. Trong RTL, SCL lên đúng vào một cạnh clock, vì 300 ns là đúng 15 chu kỳ; trên netlist, flip-flop có trễ 1 ns nên SCL lên ngay sau cạnh đó và được thấy muộn một chu kỳ. Mọi số đo khác giống hệt.</p>
 </section>
 
-<!-- 9 -->
-<section id="s9">
-<h2><span class="n">9</span>Hạn chế và hướng mở rộng</h2>
+<!-- 8 -->
+<section id="s8">
+<h2><span class="n">8</span>Hạn chế và hướng mở rộng</h2>
 <ul>
   <li><strong>Chỉ có một target, và là mô hình hành vi.</strong> Nó không phải mô hình của BQ76952 thật, và bus chưa bao giờ có hai target cùng lúc.</li>
   <li><strong>Toàn bộ là bài định hướng.</strong> Chưa có bài sinh lệnh ngẫu nhiên có ràng buộc; những chuỗi lệnh lạ chỉ được thử khi có người nghĩ ra.</li>
   <li><strong>Bộ kiểm tra giao thức chưa đủ.</strong> Nó chưa đo tHD;DAT, thời gian dữ liệu hợp lệ tVD;DAT và độ rộng gai tSP. Thời gian dây lên là một độ trễ cố định 300 ns chứ không phải đường cong RC, và chưa được quét tới mức tối đa của chuẩn.</li>
   <li><strong>Gai chỉ được thử ở dut0 và chỉ khi bộ lọc bật.</strong> Chưa có bài cho thấy <code>FLT_EN</code> = 0 thật sự để gai lọt qua.</li>
   <li><strong>GLS dùng độ trễ đơn vị.</strong> Chưa nạp độ trễ thật của cell (file SDF) từ STA vào mô phỏng; timing được chứng minh riêng bằng STA.</li>
-  <li><strong>Kiểm chứng hình thức còn hẹp.</strong> Mới chứng minh trên tham số thu nhỏ, và chỉ có tính chất an toàn (điều xấu không bao giờ xảy ra). Chưa chứng minh tính chất về thời gian, ví dụ <code>BUSY</code> luôn về 0 sau một số chu kỳ giới hạn; điều này hiện chỉ được mô phỏng chứng tỏ (0 lệnh treo).</li>
   <li><strong>STOP cần bus đủ nhanh so với tick.</strong> Lõi chỉ nhận ra STOP thành công nếu SDA lên trong tBUF = DIV; với bus 300 ns ở 50 MHz cần <code>PRESCALE</code> ≥ 10. Các giá trị chuẩn 124 và 32 dư nhiều.</li>
 </ul>
 </section>
@@ -786,7 +758,6 @@ pre{font-family:var(--mono); font-size:13.5px; background:var(--faint); padding:
 <h3>Chạy lại</h3>
 <pre>tb/run_rtl.sh        # lint, RTL 22 bài, độ phủ chức năng
 tb/run_mutants.sh    # 9 lỗi cài thử
-tb/run_formal.sh     # chứng minh hình thức + tìm vết
 synth/run.sh && synth/gls.sh   # tổng hợp rồi chạy trên netlist</pre>
 </main>
 </div>

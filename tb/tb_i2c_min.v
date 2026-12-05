@@ -1,4 +1,4 @@
-// Self-checking testbench for the minimal core: TC-01..TC-18 of the draft spec,
+// Self-checking testbench for the I2C master core: TC-01..TC-18 of the draft spec,
 // plus TC-19 (a master waits for another master's STOP), TC-20 (the CPU goes
 // quiet while the core holds the bus), TC-21 (commands and register corners not
 // used elsewhere) and TC-22 (arbitration lost at a repeated START and at a STOP).
@@ -144,7 +144,7 @@ module tb_i2c_min;
 
     // ---- tests ---------------------------------------------------------------
     initial begin
-        $display("tb_i2c_min: minimal I2C master, TC-01..TC-22");
+        $display("tb_i2c_min: self-recovering I2C master, TC-01..TC-22");
         reset_all;
 
         begin_test("TC-01 reset values, VERSION, bus released");

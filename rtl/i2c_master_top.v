@@ -1,4 +1,4 @@
-// Minimal I2C master IP (docs/i2c_min.html, following the team's draft spec v0.1):
+// Self-recovering I2C master IP (docs/i2c_min.html, following the team's draft spec v0.1):
 // byte commands, clock stretching with timeout, bus-stuck detection, 9-pulse bus
 // recovery, multi-master arbitration, APB3 registers with sticky flags and a level
 // interrupt. v0.3 adds a STOP on NACK, a bound on how long the core holds the bus

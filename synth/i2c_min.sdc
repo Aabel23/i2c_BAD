@@ -1,4 +1,4 @@
-# Timing constraints of the minimal I2C master (i2c_master_top), sky130_fd_sc_hd.
+# Timing constraints of the I2C master core (i2c_master_top), sky130_fd_sc_hd.
 # Used by OpenSTA (synth/sta.tcl). Yosys/ABC only understands the driving cell
 # and the output load, which are copied into synth/abc.constr.
 # Every number is explained in docs/rang_buoc_timing.html.

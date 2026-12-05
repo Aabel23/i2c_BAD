@@ -1,4 +1,4 @@
-// APB3 master BFM with the register map of the minimal core.
+// APB3 master BFM with the register map of the core.
 // run(): clear FLAGS, optional TXDATA write, CMD write, poll STATUS until BUSY = 0,
 // read FLAGS. Every command is checked against the end-of-command contract (TC-18):
 //   rejected command : FLAGS = CMD_REJ only

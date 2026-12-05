@@ -1,4 +1,4 @@
-<title>Ràng buộc timing I2C tối giản</title>
+<title>Ràng buộc timing lõi I2C</title>
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -91,8 +91,8 @@ pre .c{color:var(--muted)}
 
 <main>
 <header class="title">
-  <p class="kicker">Đồ án thiết kế vi mạch · Nhóm 3 · nhánh tối giản</p>
-  <h1>Ràng buộc timing của lõi I2C tối giản</h1>
+  <p class="kicker">Đồ án thiết kế vi mạch · Nhóm 3</p>
+  <h1>Ràng buộc timing của lõi I2C master</h1>
   <p class="sub">File SDC cho bước tổng hợp và phân tích timing tĩnh: mỗi con số lấy từ đâu, tính ra sao, và lõi đạt tới đâu ở ba góc công nghệ của sky130.</p>
   <p class="meta">Tài liệu frontend · lõi bản 0.3 · 04/12/2026 · file <code>synth/i2c_min.sdc</code> · đặc tả ở <a href="i2c_min.html">i2c_min.html</a>, testbench ở <a href="testbench.html">testbench.html</a></p>
 </header>
@@ -164,7 +164,7 @@ pre .c{color:var(--muted)}
   <!-- core -->
   <rect x="300" y="80" width="160" height="210" rx="3" fill="#fff" stroke="#18222D" stroke-width="1.8"/>
   <text x="380" y="104" text-anchor="middle" font-size="12.5" font-family="IBM Plex Mono, monospace" font-weight="500" fill="#18222D">i2c_master_top</text>
-  <text x="380" y="122" text-anchor="middle" font-size="11" fill="#3A4754">lõi I2C tối giản</text>
+  <text x="380" y="122" text-anchor="middle" font-size="11" fill="#3A4754">lõi I2C master</text>
   <text x="380" y="170" text-anchor="middle" font-size="11" fill="#67737F">1 613 cell</text>
   <text x="380" y="185" text-anchor="middle" font-size="11" fill="#67737F">263 flip-flop</text>
   <rect x="396" y="222" width="56" height="30" rx="2" fill="#F6EBDF" stroke="#A0561A" stroke-width="1"/>
@@ -522,7 +522,7 @@ set_max_fanout     10    [current_design]</pre>
 <p class="cap">Bảng 7. Hai bản ràng buộc. Slack hold nhỏ đi vì bản mới trừ độ bất định 0,20 ns mà bản tạm bỏ qua; slack setup gần như không đổi dù bản mới khắt khe hơn, vì netlist mới dùng cell khỏe hơn.</p>
 
 <h3><span class="n">7.7</span>GLS trên netlist mới</h3>
-<p>Netlist mới được chạy lại cả 20 bài kiểm tra với hai bản sao trên cùng một bus. Kết quả: 20/20 bài đạt, 0 vi phạm giao thức, 111 lệnh đúng quy ước kết thúc. Tần số SCL đo trên netlist là 94,9 kHz và 314,5 kHz, như trước. Chi tiết ở mục 8 của <a href="testbench.html#s8">testbench.html</a>.</p>
+<p>Netlist mới được chạy lại cả 20 bài kiểm tra với hai bản sao trên cùng một bus. Kết quả: 20/20 bài đạt, 0 vi phạm giao thức, 111 lệnh đúng quy ước kết thúc. Tần số SCL đo trên netlist là 94,9 kHz và 314,5 kHz, như trước. Chi tiết ở mục 7 của <a href="testbench.html#s7">testbench.html</a>.</p>
 </section>
 
 <!-- 8 -->

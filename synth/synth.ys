@@ -1,4 +1,4 @@
-# Yosys synthesis of the minimal core: i2c_master_top -> sky130_fd_sc_hd (tt_025C_1v80)
+# Yosys synthesis of the I2C master core: i2c_master_top -> sky130_fd_sc_hd (tt_025C_1v80)
 # the -dont_use list after lpflow_* comes from the PDK no_synth + drc_exclude lists (run.sh);
 # buf_1 is dropped too: ABC buffers fanout-10 nets with it and they reach 0.90 ns edges at ss
 # ABC: 20 ns delay target, driving cell and output load from i2c_min.sdc (abc.constr, load in fF)
