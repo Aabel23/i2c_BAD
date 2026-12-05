@@ -8,7 +8,7 @@
 // (minimum times of the I2C standard) whenever it is enabled, and the BFM checks
 // every command against the end-of-command contract (TC-18).
 `timescale 1ns/1ps
-module tb_i2c_min;
+module tb_i2c_master_top;
     localparam CTRL = 8'h00, PRESC = 8'h04, TOUT = 8'h08, TXD = 8'h0C, RXD = 8'h10,
                CMD = 8'h14, STAT = 8'h18, FLAGS = 8'h1C, INTEN = 8'h20, VER = 8'h24;
     localparam [5:0] STA = 6'd1, STO = 6'd2, WR = 6'd4, RD = 6'd8, NACK = 6'd16, REC = 6'd32;
@@ -41,9 +41,9 @@ module tb_i2c_min;
     wire #(TR, 10) scl = ~(m0_scl_oe | m1_scl_oe | s_scl_oe | tb_scl_low);
     wire #(TR, 10) sda = ~(m0_sda_oe | m1_sda_oe | s_sda_oe | tb_sda_low);
 
-    apb_bfm m0 (.pclk(pclk), .psel(psel0), .penable(penable0), .pwrite(pwrite0),
+    model_apb_cpu m0 (.pclk(pclk), .psel(psel0), .penable(penable0), .pwrite(pwrite0),
                 .paddr(paddr0), .pwdata(pwdata0), .prdata(prdata0));
-    apb_bfm m1 (.pclk(pclk), .psel(psel1), .penable(penable1), .pwrite(pwrite1),
+    model_apb_cpu m1 (.pclk(pclk), .psel(psel1), .penable(penable1), .pwrite(pwrite1),
                 .paddr(paddr1), .pwdata(pwdata1), .prdata(prdata1));
 
     i2c_master_top dut0 (
@@ -60,8 +60,8 @@ module tb_i2c_min;
         .scl_i(scl), .sda_i(sda), .scl_o(scl_o1), .sda_o(sda_o1),
         .scl_oe(m1_scl_oe), .sda_oe(m1_sda_oe)
     );
-    i2c_target_model #(.SADDR(SADDR)) tgt (.scl(scl), .sda(sda), .scl_oe(s_scl_oe), .sda_oe(s_sda_oe));
-    i2c_protocol_checker chk (.scl(scl), .sda(sda));
+    model_i2c_target #(.SADDR(SADDR)) tgt (.scl(scl), .sda(sda), .scl_oe(s_scl_oe), .sda_oe(s_sda_oe));
+    chk_i2c_timing chk (.scl(scl), .sda(sda));
 
     // ---- bookkeeping ---------------------------------------------------------
     integer    errors = 0, ntests = 0, fails_before, nscl = 0, n0, i;
@@ -144,7 +144,7 @@ module tb_i2c_min;
 
     // ---- tests ---------------------------------------------------------------
     initial begin
-        $display("tb_i2c_min: self-recovering I2C master, TC-01..TC-22");
+        $display("tb_i2c_master_top: self-recovering I2C master, TC-01..TC-22");
         reset_all;
 
         begin_test("TC-01 reset values, VERSION, bus released");

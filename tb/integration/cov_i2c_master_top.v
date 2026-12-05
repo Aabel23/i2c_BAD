@@ -1,9 +1,9 @@
 // Functional coverage of the RTL run, measured without touching the testbench:
 // a second top-level module watches both cores through hierarchical names and,
 // at the end, prints for each item the tests that hit it. RTL only (the netlist
-// has no internal names). Run: ./sim/cov.sh   (log: sim/cov.log)
+// has no internal names). Run: tb/run_integration.sh (log: log/rtl/integration.log)
 `timescale 1ns/1ps
-module cov_monitor;
+module cov_i2c_master_top;
     localparam NI = 64;
     reg [31:0]    hit [0:NI-1];     // bit = test index (tb.ntests)
     reg [8*44:1]  name [0:NI-1];
@@ -28,16 +28,16 @@ module cov_monitor;
     endfunction
 
     task mark(input integer i, input cond);
-        if (cond) hit[i][tb_i2c_min.ntests] = 1'b1;
+        if (cond) hit[i][tb_i2c_master_top.ntests] = 1'b1;
     endtask
 
-    `define C0 tb_i2c_min.dut0.u_ctrl
-    `define C1 tb_i2c_min.dut1.u_ctrl
-    `define B0 tb_i2c_min.dut0.u_bit
-    `define B1 tb_i2c_min.dut1.u_bit
-    `define R0 tb_i2c_min.dut0.u_regs
-    `define R1 tb_i2c_min.dut1.u_regs
-    `define M0 tb_i2c_min.dut0.u_mon
+    `define C0 tb_i2c_master_top.dut0.u_ctrl
+    `define C1 tb_i2c_master_top.dut1.u_ctrl
+    `define B0 tb_i2c_master_top.dut0.u_bit
+    `define B1 tb_i2c_master_top.dut1.u_bit
+    `define R0 tb_i2c_master_top.dut0.u_regs
+    `define R1 tb_i2c_master_top.dut1.u_regs
+    `define M0 tb_i2c_master_top.dut0.u_mon
 
     // item names, in the order of the marks below
     initial begin
@@ -76,7 +76,7 @@ module cov_monitor;
         n_items  = 62;
     end
 
-    always @(posedge tb_i2c_min.pclk) begin
+    always @(posedge tb_i2c_master_top.pclk) begin
         for (k = 0; k < 7; k = k + 1) begin
             mark(k, `C0.state == k); mark(k, `C1.state == k);
         end
@@ -120,20 +120,20 @@ module cov_monitor;
         mark(49, `M0.busy && `M0.idle);
         mark(50, `C0.state == 1 && `C0.stuck && `C0.scl && !`C0.sda && `C0.auto_rec);
         mark(51, `C0.state == 6 && `C0.be_done && `C0.be_rbit && `C0.n < 8);
-        mark(52, (tb_i2c_min.dut0.u_fscl.en && tb_i2c_min.dut0.u_fscl.cnt != 0 && tb_i2c_min.dut0.u_fscl.s == tb_i2c_min.dut0.u_fscl.dout) ||
-                 (tb_i2c_min.dut0.u_fsda.en && tb_i2c_min.dut0.u_fsda.cnt != 0 && tb_i2c_min.dut0.u_fsda.s == tb_i2c_min.dut0.u_fsda.dout));
+        mark(52, (tb_i2c_master_top.dut0.u_fscl.en && tb_i2c_master_top.dut0.u_fscl.cnt != 0 && tb_i2c_master_top.dut0.u_fscl.s == tb_i2c_master_top.dut0.u_fscl.dout) ||
+                 (tb_i2c_master_top.dut0.u_fsda.en && tb_i2c_master_top.dut0.u_fsda.cnt != 0 && tb_i2c_master_top.dut0.u_fsda.s == tb_i2c_master_top.dut0.u_fsda.dout));
         mark(53, `R0.soft_rst && `R0.busy);
         mark(54, `R0.wen && `R0.a == 2 && `R0.pwdata[23:0] == 0);
         mark(55, `R0.presc < 4);
         mark(56, `R0.wen && `R0.a == 7 && ((`R0.pwdata[7:0] & {`R0.ev_rej, `R0.ev}) != 0));
-        mark(59, tb_i2c_min.psel0 && tb_i2c_min.penable0 && `R0.a > 9);
+        mark(59, tb_i2c_master_top.psel0 && tb_i2c_master_top.penable0 && `R0.a > 9);
         mark(60, `C0.state == 4 && `C0.be_valid && !`C0.wr && !`C0.nack);
         mark(61, `B0.state == 4 && `B0.tmo && !`B0.scl);
     end
 
     // irq edges of core 0
-    always @(posedge tb_i2c_min.irq0) mark(57, 1'b1);
-    always @(negedge tb_i2c_min.irq0) if ($time > 0) mark(58, 1'b1);
+    always @(posedge tb_i2c_master_top.irq0) mark(57, 1'b1);
+    always @(negedge tb_i2c_master_top.irq0) if ($time > 0) mark(58, 1'b1);
 
     final begin
         $display("---------------- functional coverage (RTL, both cores) ----------------");

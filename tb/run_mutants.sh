@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Seeded-bug check: copy the RTL, plant one bug, rerun the testbench, list the tests
+# Seeded-bug check: copy the RTL, plant one bug, rerun the integration testbench, list the tests
 # that fail. A testbench that misses a planted bug has a hole. Passes only when
 # every bug is caught.   tb/run_mutants.sh   (log: log/rtl/mutants.log)
 set -euo pipefail
@@ -43,8 +43,8 @@ for i, (name, f, old, new) in enumerate(bugs, 1):
 PY
 run() {
     d=$1
-    iverilog -g2012 -Wno-timescale -s tb_i2c_min -o $d/sim.vvp \
-        tb_i2c_min.v apb_bfm.v i2c_target_model.v i2c_protocol_checker.v $d/*.v 2>/dev/null
+    iverilog -g2012 -Wno-timescale -s tb_i2c_master_top -o $d/sim.vvp \
+        integration/tb_i2c_master_top.v common/model_apb_cpu.v common/model_i2c_target.v common/chk_i2c_timing.v $d/*.v 2>/dev/null
     timeout 300 vvp -n $d/sim.vvp > $d/sim.log 2>&1 || true
     fails=$(awk '/^TC-/{t=$1} /^  FAIL$/{printf "%s ", t}' $d/sim.log)
     last=$(grep -E 'ALL [0-9]+ TESTS PASS|FAILED|GLOBAL TIMEOUT' $d/sim.log | tail -1)

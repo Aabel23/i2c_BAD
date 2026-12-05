@@ -1,7 +1,7 @@
 // Bus-level timing checker against UM10204 Table 11 (Sm/Fm minimums), reused from v0.
 // Measures on the resolved bus wires (rise time included in the model).
 `timescale 1ns/1ps
-module i2c_protocol_checker (
+module chk_i2c_timing (
     input wire scl,
     input wire sda
 );

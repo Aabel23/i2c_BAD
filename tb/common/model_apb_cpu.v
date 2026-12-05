@@ -7,7 +7,7 @@
 //                      with AUTO_REC, BUS_STUCK plus exactly one of REC_DONE, REC_FAIL, TIMEOUT
 // A command that never ends within 500 ms of simulated time counts as a hang.
 `timescale 1ns/1ps
-module apb_bfm (
+module model_apb_cpu (
     input  wire        pclk,
     output reg         psel    = 1'b0,
     output reg         penable = 1'b0,

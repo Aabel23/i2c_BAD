@@ -11,7 +11,7 @@
 // A target abandoned mid-read keeps driving its current bit until it sees more
 // SCL falling edges, which is the AN-686 hang.
 `timescale 1ns/1ps
-module i2c_target_model #(
+module model_i2c_target #(
     parameter [6:0] SADDR = 7'h08
 ) (
     input  wire scl,

@@ -2,5 +2,5 @@
 *.vvp
 __pycache__/
 tb/build/
-tb/formal/i2c_min/
+tb/formal/i2c_master_top/
 docs/bao_cao/*.log
