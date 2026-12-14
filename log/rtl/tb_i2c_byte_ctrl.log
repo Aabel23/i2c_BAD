@@ -1,0 +1,11 @@
+i2c_byte_ctrl test log | tout=64 cycles | mock bit-engine response
+Output event order={ev_done,ev_nack,ev_arb,ev_tout,ev_stuck,ev_rdone,ev_rfail}
+TC01 1 ns asynchronous reset initializes controller | events={done,nack,arb,tout,stuck,rdone,rfail}=0000000 busy=0 own=0 rx_nack=0 rxd=00 | expected=000000000000000000 observed=000000000000000000 | PASS
+TC02 760 ns write byte with ACK and STOP | events={done,nack,arb,tout,stuck,rdone,rfail}=1000000 busy=0 own=0 rx_nack=0 rxd=00 | expected=100000000000000000 observed=100000000000000000 | PASS
+TC03 1480 ns write NACK triggers automatic STOP | events={done,nack,arb,tout,stuck,rdone,rfail}=1100000 busy=0 own=0 rx_nack=1 rxd=00 | expected=110000000100000000 observed=110000000100000000 | PASS
+TC04 2200 ns read byte 0xA5, send ACK, and STOP | events={done,nack,arb,tout,stuck,rdone,rfail}=1000000 busy=0 own=0 rx_nack=1 rxd=a5 | expected=100000000110100101 observed=100000000110100101 | PASS
+TC05 2380 ns arbitration loss terminates command | events={done,nack,arb,tout,stuck,rdone,rfail}=0010000 busy=0 own=0 rx_nack=1 rxd=a5 | expected=001000000110100101 observed=001000000110100101 | PASS
+TC06 2560 ns bit-engine timeout terminates command | events={done,nack,arb,tout,stuck,rdone,rfail}=0001000 busy=0 own=0 rx_nack=1 rxd=a5 | expected=000100000110100101 observed=000100000110100101 | PASS
+TC07 2660 ns bus recovery succeeds on first STOP attempt | events={done,nack,arb,tout,stuck,rdone,rfail}=0000010 busy=0 own=0 rx_nack=1 rxd=a5 | expected=000001000110100101 observed=000001000110100101 | PASS
+TC08 3240 ns bus recovery fails after nine attempts | events={done,nack,arb,tout,stuck,rdone,rfail}=0000001 busy=0 own=0 rx_nack=1 rxd=a5 | expected=000000100110100101 observed=000000100110100101 | PASS
+PASS: all 8 checks passed

@@ -1,0 +1,12 @@
+i2c_bit_engine simulation | div=4 | tout=8 | clock period=20 ns
+Result vector bit order: {done,err[1:0],rbit,scl_oe,sda_oe}
+TC01 1 ns asynchronous reset releases both open-drain lines | cmd=00 wbit=0 chk=0 ext_scl_low=0 ext_sda_low=0 | expected={done,err,rbit,scl_oe,sda_oe}=000100 observed=000100 | PASS
+TC02 251 ns START pulls SDA low and ends with SCL low | cmd=00 wbit=0 chk=0 ext_scl_low=0 ext_sda_low=0 | expected={done,err,rbit,scl_oe,sda_oe}=100111 observed=100111 | PASS
+TC03 511 ns BIT transmits zero and samples SDA low | cmd=10 wbit=0 chk=0 ext_scl_low=0 ext_sda_low=0 | expected={done,err,rbit,scl_oe,sda_oe}=100011 observed=100011 | PASS
+TC04 771 ns BIT transmits one and samples SDA high | cmd=10 wbit=1 chk=1 ext_scl_low=0 ext_sda_low=0 | expected={done,err,rbit,scl_oe,sda_oe}=100110 observed=100110 | PASS
+TC05 1131 ns STOP releases both lines and detects SDA high | cmd=11 wbit=0 chk=0 ext_scl_low=0 ext_sda_low=0 | expected={done,err,rbit,scl_oe,sda_oe}=100100 observed=100100 | PASS
+TC06 1491 ns repeated START completes with SCL low | cmd=01 wbit=0 chk=0 ext_scl_low=0 ext_sda_low=0 | expected={done,err,rbit,scl_oe,sda_oe}=100111 observed=100111 | PASS
+TC07 1611 ns arbitration loss releases both lines | cmd=10 wbit=1 chk=1 ext_scl_low=0 ext_sda_low=1 | expected={done,err,rbit,scl_oe,sda_oe}=110100 observed=110100 | PASS
+TC08 1871 ns clock stretching timeout reports E_TOUT | cmd=10 wbit=0 chk=0 ext_scl_low=1 ext_sda_low=0 | expected={done,err,rbit,scl_oe,sda_oe}=101100 observed=101100 | PASS
+TC09 1920 ns soft reset returns engine to idle | cmd=10 wbit=0 chk=0 ext_scl_low=1 ext_sda_low=0 | expected={done,err,rbit,scl_oe,sda_oe}=000100 observed=000100 | PASS
+PASS: all 9 checks passed

@@ -1,0 +1,34 @@
+i2c_apb_regs simulation results
+TC01 PREADY is always high | expected=1 observed=1 | PASS
+TC02 PSLVERR is always low | expected=0 observed=0 | PASS
+TC03 disabled controller asserts SRST | expected=1 observed=1 | PASS
+TC04 CTRL reset value | expected=00000000 observed=00000000 | PASS
+TC05 PRESCALE reset value | expected=0000007c observed=0000007c | PASS
+TC06 TIMEOUT reset value | expected=000f4240 observed=000f4240 | PASS
+TC07 TXDATA reset value | expected=00000000 observed=00000000 | PASS
+TC08 FLAGS reset value | expected=00000000 observed=00000000 | PASS
+TC09 INT_EN reset value | expected=00000000 observed=00000000 | PASS
+TC10 VERSION value | expected=00000002 observed=00000002 | PASS
+TC11 unmapped address reads zero | expected=00000000 observed=00000000 | PASS
+TC12 CTRL write/read | expected=0000000b observed=0000000b | PASS
+TC13 EN deasserts SRST | expected=0 observed=0 | PASS
+TC14 PRESCALE stores programmed value | expected=00000001 observed=00000001 | PASS
+TC17 TIMEOUT ignores zero write | expected=000f4240 observed=000f4240 | PASS
+TC18 TIMEOUT accepts nonzero write | expected=00000064 observed=00000064 | PASS
+TC19 TXDATA write/read | expected=000000a5 observed=000000a5 | PASS
+TC20 RXDATA reflects input | expected=0000003c observed=0000003c | PASS
+TC21 STATUS fields | expected=0000001d observed=0000001d | PASS
+TC22 event flags are latched | expected=0000002a observed=0000002a | PASS
+TC23 W1C clears selected flags | expected=00000020 observed=00000020 | PASS
+TC24 IRQ asserts for enabled pending flag | expected=1 observed=1 | PASS
+TC25 IRQ clears after pending flag is cleared | expected=0 observed=0 | PASS
+TC26 STA+WR command accepted | expected=1 observed=1 | PASS
+TC27 legal command does not set CMD_REJ | expected=00000000 observed=00000000 | PASS
+TC28 illegal command is rejected | expected=0 observed=0 | PASS
+TC29 CMD_REJ flag is set | expected=00000080 observed=00000080 | PASS
+TC30 BUSY blocks command | expected=0 observed=0 | PASS
+TC31 WR without ownership is rejected | expected=0 observed=0 | PASS
+TC32 WR with ownership is accepted | expected=1 observed=1 | PASS
+TC33 SOFT_RST asserts SRST | expected=1 observed=1 | PASS
+TC34 SOFT_RST self-clears | expected=0 observed=0 | PASS
+PASS: all 34 test cases passed

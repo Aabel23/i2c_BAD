@@ -1,0 +1,25 @@
+i2c_bus_mon simulation log | div=4 | tout=16 | clock period=20 ns
+Outputs use bit order {busy,bus_free,stuck}
+TC01 1 ns initial asynchronous reset | rst_n=0 scl=1 sda=1 drive=0 | expected={busy,bus_free,stuck}=000 observed=000 | PASS
+TC02 160 ns bus free guard before 2*div | rst_n=1 scl=1 sda=1 drive=0 | expected={busy,bus_free,stuck}=000 observed=000 | PASS
+TC03 180 ns bus free after 2*div | rst_n=1 scl=1 sda=1 drive=0 | expected={busy,bus_free,stuck}=010 observed=010 | PASS
+TC04 200 ns START sets busy | rst_n=1 scl=1 sda=0 drive=0 | expected={busy,bus_free,stuck}=100 observed=100 | PASS
+TC05 220 ns SDA change with SCL low is not STOP | rst_n=1 scl=0 sda=1 drive=0 | expected={busy,bus_free,stuck}=100 observed=100 | PASS
+TC06 280 ns STOP clears busy | rst_n=1 scl=1 sda=1 drive=0 | expected={busy,bus_free,stuck}=000 observed=000 | PASS
+TC07 440 ns bus returns free after STOP | rst_n=1 scl=1 sda=1 drive=0 | expected={busy,bus_free,stuck}=010 observed=010 | PASS
+TC08 840 ns own drive prevents stuck | rst_n=1 scl=0 sda=1 drive=1 | expected={busy,bus_free,stuck}=000 observed=000 | PASS
+TC09 1140 ns external hold before timeout | rst_n=1 scl=0 sda=1 drive=0 | expected={busy,bus_free,stuck}=000 observed=000 | PASS
+TC10 1160 ns external hold reaches timeout | rst_n=1 scl=0 sda=1 drive=0 | expected={busy,bus_free,stuck}=001 observed=001 | PASS
+TC11 1180 ns drive clears stuck | rst_n=1 scl=0 sda=1 drive=1 | expected={busy,bus_free,stuck}=000 observed=000 | PASS
+TC12 1200 ns START before reset during transaction | rst_n=1 scl=1 sda=0 drive=0 | expected={busy,bus_free,stuck}=100 observed=100 | PASS
+TC13 1201 ns asynchronous reset clears busy | rst_n=0 scl=1 sda=0 drive=0 | expected={busy,bus_free,stuck}=000 observed=000 | PASS
+TC14 1380 ns bus becomes free after reset | rst_n=1 scl=1 sda=1 drive=0 | expected={busy,bus_free,stuck}=010 observed=010 | PASS
+TC15 1700 ns held bus before timeout after reset | rst_n=1 scl=0 sda=1 drive=0 | expected={busy,bus_free,stuck}=000 observed=000 | PASS
+TC16 1720 ns held bus sets stuck after timeout | rst_n=1 scl=0 sda=1 drive=0 | expected={busy,bus_free,stuck}=001 observed=001 | PASS
+TC17 1721 ns asynchronous reset clears stuck | rst_n=0 scl=0 sda=1 drive=0 | expected={busy,bus_free,stuck}=000 observed=000 | PASS
+TC18 1760 ns drive after reset keeps outputs clear | rst_n=1 scl=0 sda=1 drive=1 | expected={busy,bus_free,stuck}=000 observed=000 | PASS
+TC19 1820 ns START before idle recovery | rst_n=1 scl=1 sda=0 drive=0 | expected={busy,bus_free,stuck}=100 observed=100 | PASS
+TC20 51840 ns idle counter reaches IDLE_CYC | rst_n=1 scl=1 sda=1 drive=0 | expected={busy,bus_free,stuck}=101 observed=101 | PASS
+TC21 51860 ns idle recovery clears busy | rst_n=1 scl=1 sda=1 drive=0 | expected={busy,bus_free,stuck}=011 observed=011 | PASS
+TC22 51880 ns free bus clears stuck | rst_n=1 scl=1 sda=1 drive=0 | expected={busy,bus_free,stuck}=010 observed=010 | PASS
+PASS: all 22 functional checks passed
